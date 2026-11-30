@@ -61,6 +61,7 @@ class FactorScoreRead(BaseModel):
 class GuideSummary(BaseModel):
     id: int
     full_name: str
+    photo_url: str | None = None
     gender: Gender
     languages: list[Language]
     regions: list[Region]
@@ -89,3 +90,50 @@ class MatchResponse(BaseModel):
     total: int
     items: list[MatchItem]
     excluded: list[ExcludedItem]
+
+class CoverageOptionRead(BaseModel):
+    guide: GuideSummary
+    total_score: float
+    price: int
+
+
+class CoverageBlockRead(BaseModel):
+    start_date: dt.date
+    end_date: dt.date
+    days: int
+    options: list[CoverageOptionRead]  # first one is the suggestion
+
+
+class CoveragePlanResponse(BaseModel):
+    segment_id: int
+    single_guide: bool
+    blocks: list[CoverageBlockRead]
+    uncovered_days: list[dt.date]
+    total_price: int
+
+
+
+class ConnectingLegRead(BaseModel):
+    guide: GuideSummary
+    start_date: dt.date
+    end_date: dt.date
+    days: int
+    total_score: float  # scored on this leg's days only
+    price: int
+
+
+class ConnectingLegWithAlternatives(ConnectingLegRead):
+    alternatives: list[ConnectingLegRead]  # other guides free for the same days
+
+
+class ConnectingPlanRead(BaseModel):
+    changes: int  # guide handovers, like stops on a transit flight
+    legs: list[ConnectingLegWithAlternatives]
+    uncovered_days: list[dt.date]
+    average_score: float
+    total_price: int
+
+
+class ConnectingOptionsResponse(BaseModel):
+    segment_id: int
+    options: list[ConnectingPlanRead]  # best first; guides free on every day are not repeated here

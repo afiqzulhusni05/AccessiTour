@@ -88,6 +88,7 @@ export interface ItineraryItem {
 export interface Itinerary {
   id: number;
   booking_id?: number;
+  created_at?: string;
   owner_name: string; // the tourist who created it
   guide_id: number;
   guide_name: string;
@@ -130,7 +131,7 @@ export interface Recommendation {
 }
 
 export interface Recommendations {
-  source: "ai" | "osm" | "sample";
+  source: "ai" | "tourapi" | "osm" | "sample";
   places: Recommendation[];
 }
 
@@ -144,6 +145,7 @@ export interface User {
   display_name: string;
   role: AccountRole;
   guide_id: number | null; // for guides: their profile in the guide list
+  photo_url?: string | null; // profile photo path in the team API; null = none
 }
 
 export interface Session {
@@ -173,6 +175,7 @@ export interface SignupRequest {
 export interface ItinerarySummary {
   plan_id: number | null;
   id: number;
+  trip_id?: number; // the planned trip this itinerary belongs to (team API)
   guide_name: string;
   guide_name_ko: string;
   owner_name: string;
@@ -185,9 +188,21 @@ export interface ItinerarySummary {
 }
 
 /** A tourist's saved defaults, used to pre-fill the trip profile. */
+/** Whether the tourist would rather have a guide of one gender. The matcher scores it; it isn't a hard filter. */
+export type GenderPreference = "any" | "female" | "male";
+
+/** What a helper or hospital needs in an emergency. Only the tourist sees it; guides never get it. */
+export interface EmergencyCard {
+  blood_type: string;
+  contact_name: string;
+  contact_phone: string;
+  medical_notes: string;
+}
+
 export interface TripPreferences {
   languages: string[];
   mobility: Mobility;
+  gender_preference?: GenderPreference;
   interests: string[];
   dietary: string[];
   budget_per_day: number;
@@ -203,12 +218,20 @@ export interface Booking {
   guide_id: number;
   guide_name: string;
   guide_name_ko: string;
+  guide_photo?: string | null; // the guide's profile photo, when they have one
+  owner_photo?: string | null; // the tourist's, shown to their guide
   trip: TouristProfile;
   score: number | null; // match score when the request was sent, 0..1; null for team-API bookings
   created_at: string;
   itinerary_id: number | null; // set once the guide accepts
   /** Set for a booking made in the team API: the trip segment it is for, and the guide's quoted fee. */
-  team?: { trip_id: number; segment_id: number; total_price: number };
+  team?: {
+    trip_id: number; segment_id: number; total_price: number;
+    start_date: string; end_date: string; // the days this booking covers (can be part of the segment)
+    status: string; // the team API's own status (REQUESTED … CONFIRMED, COMPLETED), finer than `status`
+    hours: string | null; // "10:00–14:00" for a short session
+    paid_at: string | null; // when the tourist paid (demo payment)
+  };
 }
 
 /** One guide search, for the admin's matching activity view. */

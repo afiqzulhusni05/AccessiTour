@@ -9,7 +9,7 @@ export interface Summary {
   skipped: number;
   onTheWay: number;
   upcoming: number;
-  /** Stops not visited, whatever the reason: upcoming, on the way and skipped. Always total - visited. */
+  /** Stops still to go: upcoming and on the way. Visited + remaining + skipped = total. */
   remaining: number;
   /** Whole-number share of stops visited. Skipped stops do not count as visited. */
   percent: number;
@@ -21,7 +21,7 @@ export function summarize(items: { progress: Progress }[]): Summary {
   const visited = n("visited");
   return {
     total, visited, skipped: n("skipped"), onTheWay: n("on_the_way"), upcoming: n("upcoming"),
-    remaining: total - visited,
+    remaining: n("upcoming") + n("on_the_way"), // still to go; skipped stops are counted on their own
     percent: total === 0 ? 0 : Math.round((visited / total) * 100),
   };
 }
@@ -44,4 +44,20 @@ interface Timed { day_number: number; start_time: string; duration_min: number }
 export function overlapsNext(stop: Timed, next: Timed | undefined): boolean {
   if (!next || stop.duration_min <= 0 || next.day_number !== stop.day_number) return false;
   return minutes(stop.start_time) + stop.duration_min > minutes(next.start_time);
+}
+
+
+const DAY_START = 10 * 60; // a day with no stops starts at 10:00
+const LATEST = 22 * 60;
+const toHhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+/**
+ * When a stop added to a day should start: half an hour-aligned, after the day's last stop ends
+ * (a stop without a length counts as one hour). 10:00 on an empty day; never later than 22:00.
+ */
+export function nextFreeTime(dayStops: { start_time: string; duration_min: number }[]): string {
+  if (dayStops.length === 0) return toHhmm(DAY_START);
+  const ends = dayStops.map((s) => minutes(s.start_time) + (s.duration_min > 0 ? s.duration_min : 60));
+  const after = Math.ceil(Math.max(...ends) / 30) * 30;
+  return toHhmm(Math.min(after, LATEST));
 }

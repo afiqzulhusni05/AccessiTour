@@ -6,7 +6,7 @@
 import * as osm from "./osm";
 import * as team from "./teamApi";
 import type {
-  AccountRole, Booking, BookingStatus, Bounds, Comment, Cuisine, GuideProfileIn, Itinerary, ItineraryItem, ItinerarySummary,
+  AccountRole, Booking, EmergencyCard, BookingStatus, Bounds, Recommendations, Comment, Cuisine, GuideProfileIn, Itinerary, ItineraryItem, ItinerarySummary,
   Meal, MealDiet, Progress, Role, SignupRequest, StopFields, Transport, TripPreferences, User,
 } from "./types";
 
@@ -54,9 +54,33 @@ async function authed<T>(fn: (tok: string) => Promise<T>): Promise<T> {
 
 export interface Session { token: string; user: User }
 
+/** Shrinks a photo in the browser first (phone photos are often over the 5 MB limit), then uploads it. */
+export const setMyPhoto = (file: File) => authed(async (tok) => { await team.uploadPhoto(tok, await shrinkPhoto(file)); });
+export const removeMyPhoto = () => authed(async (tok) => { await team.deletePhoto(tok); });
+export const setMyName = (name: string) => authed(async (tok) => { await team.updateMe(tok, name); });
+
+async function shrinkPhoto(file: File, max = 1024): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff"; // transparent PNGs on white, as the server does
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.9));
+    return blob ?? file;
+  } catch {
+    return file; // the browser can't read it; let the server decide
+  }
+}
+
 export const getMe = (): Promise<User> => authed(async (tok) => {
   const me = await team.me(tok);
-  return { id: me.id, email: me.email, display_name: me.full_name, role: me.role.toLowerCase() as AccountRole, guide_id: null };
+  return { id: me.id, email: me.email, display_name: me.full_name, role: me.role.toLowerCase() as AccountRole, guide_id: null, photo_url: me.photo_url ?? null };
 });
 
 export async function login(email: string, password: string): Promise<Session> {
@@ -73,15 +97,23 @@ export async function signup(req: SignupRequest): Promise<Session> {
   return { token: access, user: await getMe() };
 }
 
+/** Emails a link to choose a new password (if the email has an account). */
+export const requestPasswordReset = (email: string) => team.forgotPassword(email);
+/** Sets a new password with the token from that link. */
+export const resetPassword = (token: string, newPassword: string) => team.resetPassword(token, newPassword);
+
 // ---------- the tourist's saved preferences (the tourist profile) and the guide's profile
 
 /** Languages, mobility and food needs. Interests, budget and the number of travellers belong to each trip. */
 export const getPreferences = (): Promise<TripPreferences> => authed(async (tok) => ({
-  languages: ["en"], mobility: "normal", dietary: [], interests: [], budget_per_day: 120000, party_size: 1,
+  languages: ["en"], mobility: "normal", dietary: [], interests: [], budget_per_day: 120000, party_size: 1, gender_preference: "any",
   ...(await team.getTouristPrefs(tok)),
 }));
 export const savePreferences = (prefs: TripPreferences) =>
   authed(async (tok) => { await team.saveTouristPrefs(tok, prefs); return prefs; });
+
+export const getEmergencyCard = () => authed((tok) => team.getEmergencyCard(tok));
+export const saveEmergencyCard = (card: EmergencyCard) => authed((tok) => team.saveEmergencyCard(tok, card));
 
 export const getGuideProfile = () => authed((tok) => team.getGuideProfile(tok));
 export const saveGuideProfile = (profile: GuideProfileIn) => authed((tok) => team.saveGuideProfile(tok, profile));
@@ -102,23 +134,39 @@ async function toBooking(tok: string, b: team.TeamBooking): Promise<Booking> {
     itineraryId = await team.openItinerary(tok, b.id).then((it) => it.id).catch(() => null); // listed without a link if this fails
   }
   return {
-    id: b.id, status, owner_name: b.tourist.full_name, guide_id: b.guide.id, guide_name: b.guide.full_name, guide_name_ko: "",
+    id: b.id, status, owner_name: b.tourist.full_name, guide_id: b.guide.id, guide_name: b.guide.full_name, guide_name_ko: "", guide_photo: b.guide.photo_url ?? null, owner_photo: b.tourist.photo_url ?? null,
     trip: {
       region: b.region.toLowerCase(), start_date: b.start_date, end_date: b.end_date, party_size: b.group_size,
       languages: [b.tourist.preferred_language], budget_per_day: Math.round(b.total_price / days(b.start_date, b.end_date)),
       mobility: team.MOBILITY_FROM_TEAM[b.tourist.mobility_level] ?? "normal", interests: [], dietary: [], religious: [], notes: "",
     },
     score: null, created_at: b.created_at, itinerary_id: itineraryId,
-    team: { trip_id: b.trip_id, segment_id: b.segment_id, total_price: b.total_price },
+    team: {
+      trip_id: b.trip_id, segment_id: b.segment_id, total_price: b.total_price, status: b.status,
+      start_date: b.start_date, end_date: b.end_date,
+      hours: b.start_time && b.end_time ? `${b.start_time.slice(0, 5)}–${b.end_time.slice(0, 5)}` : null,
+      paid_at: b.paid_at ?? null,
+    },
   };
 }
 
 export const listBookings = () => authed(async (tok) => Promise.all((await team.myBookings(tok)).map((b) => toBooking(tok, b))));
-export const decideBooking = (id: number, action: "accept" | "decline" | "cancel") =>
+/** "complete" is the guide marking a confirmed trip as done, on or after its last day. */
+export const decideBooking = (id: number, action: "accept" | "decline" | "cancel" | "complete") =>
   authed(async (tok) => toBooking(tok, await team.bookingAction(tok, id, action)));
+export const deleteBooking = (id: number) => authed((tok) => team.deleteBooking(tok, id));
+export const deleteTrip = (id: number) => authed((tok) => team.deleteTrip(tok, id));
+/** DEMO payment of the guide's fee: nothing is charged; the booking is only marked as paid. */
+export const payBooking = (id: number) => authed(async (tok) => toBooking(tok, await team.payBooking(tok, id)));
 /** Asks a guide to take one segment (city) of a trip. */
 export const requestTeamBooking = (segmentId: number, guideId: number) =>
   authed(async (tok) => toBooking(tok, await team.createBooking(tok, segmentId, guideId)));
+/** Asks a guide to take only some days of a segment. */
+export const requestTeamBookingForDays = (segmentId: number, guideId: number, start: string, end: string) =>
+  authed(async (tok) => toBooking(tok, await team.createPartBooking(tok, segmentId, guideId, start, end)));
+export const getCoveragePlan = (segmentId: number) => authed((tok) => team.coveragePlan(tok, segmentId));
+export const getConnectingOptions = (segmentId: number) => authed((tok) => team.connectingOptions(tok, segmentId));
+
 
 // ---------- itineraries
 // The team API stores dates and start/end times; the screens think in trip days, a start time and a visit length.
@@ -161,7 +209,7 @@ function toItinerary(it: team.TeamItinerary): Itinerary {
     },
     source: "plan", days: days(it.start_date, it.end_date), accessibility_review: it.accessibility_review,
     approved_by_tourist: it.approved_by_tourist, approved_by_guide: it.approved_by_guide,
-    items, messages: it.comments.filter((c) => c.item_id === null).map(comment),
+    items, messages: it.comments.filter((c) => c.item_id === null).map(comment), created_at: it.created_at,
   };
 }
 
@@ -191,7 +239,7 @@ const noneIfMissing = <T,>(e: unknown, empty: T): T => {
 };
 export const listItineraries = () => authed(async (tok): Promise<ItinerarySummary[]> =>
   (await team.listItineraries(tok).catch((e) => noneIfMissing(e, []))).map((x) => ({
-    id: x.id, plan_id: null, team_booking_id: x.booking_id, guide_name: x.guide_name, guide_name_ko: "",
+    id: x.id, plan_id: null, trip_id: x.trip_id, team_booking_id: x.booking_id, guide_name: x.guide_name, guide_name_ko: "",
     owner_name: x.tourist_name, region: x.region.toLowerCase(), start_date: x.start_date, end_date: x.end_date,
     stops: x.stops, approved_by_tourist: x.approved_by_tourist, approved_by_guide: x.approved_by_guide,
   })));
@@ -213,15 +261,39 @@ export const setStopProgress = (it: Itinerary, itemId: number, progress: Progres
 export const addComment = (it: Itinerary, itemId: number, body: string) =>
   authed(async (tok) => toItinerary(await team.addComment(tok, it.id, body, itemId)));
 export const sendMessage = (it: Itinerary, body: string) => authed(async (tok) => toItinerary(await team.addComment(tok, it.id, body, null)));
+export const requestAiDraft = (it: Itinerary) => authed(async (tok) => toItinerary(await team.requestAiDraft(tok, it.id)));
 export const approveItinerary = (it: Itinerary) => authed(async (tok) => toItinerary(await team.approve(tok, it.id)));
 
 // ---------- map: OpenStreetMap, straight from the browser
 
-/** Suggestions in the part of the map in view. Fails when the area is too large or the map servers are busy. */
-export async function getRecommendations(it: Itinerary, bounds: Bounds) {
-  const found = await osm.nearbyPlaces(it, bounds);
-  if (!found) throw new ApiError(503);
-  return found;
+/** Straight-line distance in metres. */
+function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** Suggestions in an area (the map in view, or a box around a day's stops). Used by the map's
+ *  "Suggest places" button and by "Add a stop", so both give the same places.
+ *  Asks OpenStreetMap first, then the team server's TourAPI lookup; fails when both can't answer. */
+export async function getRecommendations(it: Itinerary, bounds: Bounds): Promise<Recommendations> {
+  const found = await osm.nearbyPlaces(it, bounds).catch(() => null);
+  if (found && found.places.length) return found;
+  const centre = { lat: (bounds.north + bounds.south) / 2, lng: (bounds.east + bounds.west) / 2 };
+  const corner = { lat: bounds.north, lng: bounds.east };
+  const radius = Math.round(Math.min(20000, Math.max(300, metresBetween(centre, corner))));
+  const planned = new Set(it.items.map((i) => i.place_name.trim().toLowerCase()));
+  try {
+    const sights = await authed((tok) => team.nearbySights(tok, centre.lat, centre.lng, radius, 15));
+    const places = sights
+      .filter((s) => !planned.has(s.name.trim().toLowerCase()))
+      .map((s) => ({ place_name: s.name, activity: s.kind, lat: s.latitude, lng: s.longitude }));
+    if (places.length) return { source: "tourapi", places };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) throw e;
+  }
+  if (found) return found;
+  throw new ApiError(503);
 }
 /** Restaurant choices for lunch or dinner on one day. `near` is used when the day has no stop on the map yet. */
 export const getMealOptions = (it: Itinerary, day: number, meal: Meal, cuisines: Cuisine[], diets: MealDiet[], near?: { lat: number; lng: number }) =>
@@ -240,3 +312,11 @@ export async function placeNameAt(lat: number, lng: number, lang: string): Promi
     return "";
   }
 }
+
+// ---------- help near a point
+
+export type { TeamRestroom as Restroom, TeamRestaurant as Restaurant, TeamHospital as Hospital } from "./teamApi";
+export const getNearbyRestrooms = (lat: number, lng: number, accessibleOnly: boolean) =>
+  authed((tok) => team.nearbyRestrooms(tok, lat, lng, accessibleOnly));
+export const getNearbyRestaurants = (lat: number, lng: number) => authed((tok) => team.nearbyRestaurants(tok, lat, lng));
+export const getNearbyHospitals = (lat: number, lng: number) => team.nearbyHospitals(lat, lng);

@@ -7,9 +7,27 @@ class ServiceType(str, Enum):
 
 
 class Region(str, Enum):
+    """Where a trip segment is and where a guide works: Korea's 17 provinces and metropolitan cities.
+
+    Tourists pick a city in the app; it is matched through the area it belongs to.
+    """
     SEOUL = "SEOUL"
     BUSAN = "BUSAN"
     JEJU = "JEJU"
+    DAEGU = "DAEGU"
+    INCHEON = "INCHEON"
+    GWANGJU = "GWANGJU"
+    DAEJEON = "DAEJEON"
+    ULSAN = "ULSAN"
+    SEJONG = "SEJONG"
+    GYEONGGI = "GYEONGGI"
+    GANGWON = "GANGWON"
+    CHUNGBUK = "CHUNGBUK"
+    CHUNGNAM = "CHUNGNAM"
+    JEONBUK = "JEONBUK"
+    JEONNAM = "JEONNAM"
+    GYEONGBUK = "GYEONGBUK"
+    GYEONGNAM = "GYEONGNAM"
 
 
 class Language(str, Enum):

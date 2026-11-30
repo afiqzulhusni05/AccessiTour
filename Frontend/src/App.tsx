@@ -3,13 +3,19 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-rou
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./AuthContext";
 import Shell from "./Shell";
+import LanguageMenu from "./LanguageMenu";
+import SosButton from "./SosButton";
 import GuideHome from "./pages/GuideHome";
 import BookingsPage from "./pages/BookingsPage";
+import EarningsPage from "./pages/EarningsPage";
 import GuideProfilePage from "./pages/GuideProfilePage";
 import PreferencesPage from "./pages/PreferencesPage";
 import LoginPage from "./pages/LoginPage";
 import ProfilePage from "./pages/ProfilePage";
 import SignupPage from "./pages/SignupPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import PaymentPage from "./pages/PaymentPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import TouristHome from "./pages/TouristHome";
 import TripPage from "./pages/TripPage";
 import TeamTripPage from "./pages/TeamTripPage";
@@ -56,7 +62,7 @@ const TOURIST: AccountRole[] = ["tourist"];
 const PEOPLE: AccountRole[] = ["tourist", "guide"];
 
 export default function App() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const pages = (
@@ -64,13 +70,17 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/" element={<Root />} />
         <Route path="/plan" element={<Private roles={TOURIST}><ProfilePage /></Private>} />
         <Route path="/bookings" element={<Private><BookingsPage /></Private>} />
+        <Route path="/pay/:id" element={<Private roles={TOURIST}><PaymentPage /></Private>} />
         <Route path="/profile" element={<Private roles={PEOPLE}><MyProfile /></Private>} />
         <Route path="/preferences" element={<Navigate to="/profile" replace />} />
         <Route path="/t/:id" element={<Private roles={TOURIST}><TeamTripPage /></Private>} />
         <Route path="/availability" element={<Private roles={["guide"]}><AvailabilityPage /></Private>} />
+        <Route path="/earnings" element={<Private roles={["guide"]}><EarningsPage /></Private>} />
         <Route path="/trips" element={<Private><TripsPage /></Private>} />
         <Route path="/trips/:id" element={<Private><TripPage /></Private>} />
         <Route path="/guide/itinerary/:id" element={<OldGuideLink />} />
@@ -86,13 +96,12 @@ export default function App() {
         <>
           <header className="top">
             <Link to="/" className="brand">{t("app")}</Link>
-            <button type="button" className="ghost" onClick={() => i18n.changeLanguage(i18n.language === "en" ? "ko" : "en")} lang={i18n.language === "en" ? "ko" : "en"}>
-              {t("switchTo")}
-            </button>
+            <LanguageMenu onDark />
           </header>
           <main id="main">{pages}</main>
         </>
       )}
+      <SosButton />
     </>
   );
 }

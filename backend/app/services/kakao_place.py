@@ -25,13 +25,42 @@ REGION_RECTS = {
     "SEOUL": "126.76,37.41,127.19,37.72",
     "BUSAN": "128.75,34.88,129.35,35.40",
     "JEJU": "126.08,33.10,126.98,33.58",
+    "DAEGU": "128.35,35.60,128.90,36.30",
+    "INCHEON": "125.60,36.90,126.80,37.90",
+    "GWANGJU": "126.64,35.05,127.03,35.27",
+    "DAEJEON": "127.24,36.18,127.56,36.50",
+    "ULSAN": "128.95,35.32,129.47,35.73",
+    "SEJONG": "127.14,36.40,127.40,36.74",
+    "GYEONGGI": "126.35,36.89,127.85,38.30",
+    "GANGWON": "127.05,37.02,129.37,38.62",
+    "CHUNGBUK": "127.27,36.00,128.66,37.26",
+    "CHUNGNAM": "125.98,35.97,127.65,37.07",
+    "JEONBUK": "126.35,35.29,127.92,36.16",
+    "JEONNAM": "125.06,33.90,127.90,35.50",
+    "GYEONGBUK": "127.80,35.57,131.00,37.56",
+    "GYEONGNAM": "127.57,34.47,129.23,35.91",
 }
 
-# Kakao addresses should begin with one of these values.
+# Kakao addresses should begin with one of these values (short and full province names;
+# "경기 광주시" starts with 경기, so "광주" only matches the metropolitan city).
 REGION_ADDRESS_PREFIXES = {
     "SEOUL": ("서울",),
     "BUSAN": ("부산",),
     "JEJU": ("제주",),
+    "DAEGU": ("대구",),
+    "INCHEON": ("인천",),
+    "GWANGJU": ("광주",),
+    "DAEJEON": ("대전",),
+    "ULSAN": ("울산",),
+    "SEJONG": ("세종",),
+    "GYEONGGI": ("경기",),
+    "GANGWON": ("강원",),
+    "CHUNGBUK": ("충북", "충청북도"),
+    "CHUNGNAM": ("충남", "충청남도"),
+    "JEONBUK": ("전북", "전라북도"),
+    "JEONNAM": ("전남", "전라남도"),
+    "GYEONGBUK": ("경북", "경상북도"),
+    "GYEONGNAM": ("경남", "경상남도"),
 }
 
 # Kakao category group codes.
