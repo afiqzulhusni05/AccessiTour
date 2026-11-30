@@ -1179,3 +1179,40 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
   .side .navshort { display: inline; overflow-wrap: anywhere; }
   .side nav a.notabbar { display: none; }
 }
+
+/* ---------- My trips: one card per trip, a row per city with where it stands ---------- */
+.mytrips .sectionhead h1 { margin: 0; }
+.tripgroup { margin-top: 1.25rem; }
+.page section.tripgroup { background: none; border: 0; padding: 0; }
+.tripgroup h2 { display: flex; align-items: center; gap: .5rem; }
+.tripgroup .count { font-size: .8rem; padding: .05rem .5rem; border-radius: 999px; background: var(--tactile); color: var(--crimson-dark); }
+.tripcards2 { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: 1rem; }
+.tripcard2 { display: grid; grid-template-columns: 11rem minmax(0, 1fr); background: #fff; border: 2px solid var(--mist); border-radius: 14px; overflow: hidden; }
+.tripcard2.past { opacity: .85; }
+.tripcard2.past .cityphoto { filter: grayscale(.7); }
+.tripcard2 > .cityphoto { min-height: 100%; }
+.tc-body { padding: .9rem 1rem 1rem; min-width: 0; }
+.tc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.tc-head h3 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.tc-head h3 a { color: var(--ink); text-decoration: none; }
+.tc-head h3 a:hover { text-decoration: underline; }
+.tc-when { flex: none; padding: .1rem .6rem; border-radius: 999px; background: var(--harbor); color: #fff; font-size: .78rem; font-weight: 700; }
+.tc-when.past { background: var(--mist); color: var(--muted); }
+.tc-todo { color: var(--harbor); }
+.cityrows { list-style: none; margin: .6rem 0 0; padding: 0; }
+.cityrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .65rem; align-items: center; padding: .55rem 0; border-top: 1px solid var(--mist); }
+.cityrow-main { display: grid; min-width: 0; }
+.cityrow-main small { color: var(--muted); }
+.cityrow-noguide { width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--muted); color: var(--muted); font-weight: 700; }
+.cityrow-side { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.stagepill { font-size: .76rem; font-weight: 700; padding: .1rem .55rem; border-radius: 999px; background: var(--paper); color: var(--muted); border: 1px solid var(--mist); }
+.stagepill.noGuide, .stagepill.turnedDown, .stagepill.pay, .stagepill.review, .stagepill.guideReview { background: var(--tactile); color: var(--crimson-dark); border-color: var(--tactile); }
+.stagepill.final { background: #e8f3ec; color: #1e6b34; border-color: #b9dcc5; }
+.tc-foot { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--mist); }
+.textlink.danger { color: var(--danger); }
+@media (max-width: 40rem) {
+  .tripcard2 { grid-template-columns: 1fr; }
+  .tripcard2 > .cityphoto { min-height: 0; aspect-ratio: 16 / 6; }
+  .cityrow { grid-template-columns: auto minmax(0, 1fr); }
+  .cityrow-side { grid-column: 2; justify-content: flex-start; }
+}
