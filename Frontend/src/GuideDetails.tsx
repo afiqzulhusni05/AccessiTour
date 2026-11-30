@@ -64,6 +64,7 @@ function useLabels() {
   const { t } = useTranslation();
   return {
     langs: (d: { languages: string[] }) => d.languages.map((l) => t(`lang.${l}`)),
+    gender: (g: { gender?: string }) => (g.gender ? t(`card.gender.${g.gender.toLowerCase()}`, { defaultValue: "" }) : ""),
     cities: (d: { regions: string[] }) => d.regions.map((r) => t(`region.${r.toLowerCase()}`)),
     interests: (d: { attributes: string[] }) => d.attributes.map((a) => t(`interest.${a.toLowerCase()}`)),
     access: (d: { accessibility_experience: string[] }) => d.accessibility_experience.map((a) => t(`tag.${team.accessTag(a)}`)),
@@ -95,7 +96,7 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
         <Avatar name={g.full_name} photo={g.photo_url} size="xl" />
         <div>
           <h2>{g.full_name}{g.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}</h2>
-          <p className="muted">{L.rating(g)}</p>
+          <p className="muted">{g.gender && <><strong className="guide-gender">{L.gender(g)}</strong> · </>}{L.rating(g)}</p>
           <p className="gd-score"><strong>{Math.round(m.total_score)}%</strong> {t("results.match")} · <strong>₩{m.estimated_price.toLocaleString()}</strong> <small>{t(seg.service_type === "MICRO" ? "teamtrip.forSession" : "teamtrip.forStay")}</small></p>
         </div>
         <button type="button" className="ghost small gd-close" onClick={onClose}>{t("sos.close")}</button>
@@ -180,6 +181,7 @@ export function GuideCompare({ matches, seg, busy, onRequest, onClose, onView, o
       ) : null;
     }]),
     t("gdetail.aboutGuide"),
+    [t("card.genderPref"), (m) => L.gender(m.guide) || <span className="muted">–</span>],
     [t("trip.language"), (m) => L.langs(m.guide).join(", ")],
     [t("gdetail.access"), (m) => L.access(m.guide).join(", ") || <span className="muted">{t("gdetail.none")}</span>],
     [t("gdetail.interests"), (m) => L.interests(m.guide).join(", ") || <span className="muted">{t("gdetail.none")}</span>],

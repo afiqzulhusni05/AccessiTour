@@ -262,7 +262,9 @@ export default function TeamTripPage() {
                           {m.guide.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}
                         </h3>
                         <p className="muted">
-                          {m.guide.languages.map((l) => t(`lang.${l}`)).join(", ")} · {m.guide.rating_count
+                          {/* the gender comes first: some travellers want a guide of one gender (see "Your needs") */}
+                          {m.guide.gender && <strong className="guide-gender">{t(`card.gender.${m.guide.gender.toLowerCase()}`, { defaultValue: "" })}</strong>}
+                          {m.guide.gender && " · "}{m.guide.languages.map((l) => t(`lang.${l}`)).join(", ")} · {m.guide.rating_count
                             ? `★ ${m.guide.rating_average.toFixed(1)} (${m.guide.rating_count} ${t("results.reviews")})` : t("results.newGuide")}
                         </p>
                           </div>
