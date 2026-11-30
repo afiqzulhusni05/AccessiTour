@@ -1109,3 +1109,16 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
   .stat-value { font-size: 1.1rem; overflow-wrap: anywhere; }
   .stat-label { font-size: .75rem; }
 }
+
+/* Framing a profile photo before upload (PhotoCropper) */
+.guide-dialog.cropper { width: min(24rem, calc(100vw - 2rem)); }
+.cropper h2 { margin: 0 0 .3rem; }
+.cropframe { position: relative; margin: .9rem auto .6rem; overflow: hidden; border-radius: 12px; background: #222;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; max-width: 100%; }
+.cropframe:active { cursor: grabbing; }
+.cropframe:focus-visible { outline: 3px solid var(--harbor); outline-offset: 3px; }
+.cropframe img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+.cropmask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.5); border: 2px solid #fff; pointer-events: none; }
+.cropzoom { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--muted); max-width: 280px; margin: 0 auto; }
+.cropzoom input { flex: 1; accent-color: var(--harbor); }
+.cropbtns { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }

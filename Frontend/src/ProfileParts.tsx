@@ -1,9 +1,10 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError, removeMyPhoto, setMyName, setMyPhoto } from "./api";
 import { useAuth } from "./AuthContext";
 import Avatar from "./Avatar";
+import PhotoCropper from "./PhotoCropper";
 import type { User } from "./types";
 
 // Simple line icons for the profile rows (24×24, drawn with the text colour)
@@ -48,12 +49,13 @@ export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto, na
 }) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const [cropping, setCropping] = useState<File | null>(null); // a picked photo being framed before it is used
   const shown = photo === "remove" ? null : photo ? photo.preview : user.photo_url;
   const has = Boolean(shown);
   const pick = (files: FileList | null) => {
     const file = files?.[0];
     if (input.current) input.current.value = ""; // picking the same file again still counts
-    if (file) onPhoto({ file, preview: URL.createObjectURL(file) });
+    if (file) setCropping(file);
   };
 
   return (
@@ -65,6 +67,10 @@ export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto, na
           aria-label={t(has ? "pcard.photoChange" : "pcard.photoAdd")} title={t(has ? "pcard.photoChange" : "pcard.photoAdd")}
         ><Icon name="camera" /></button>}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files)} />
+        {cropping && (
+          <PhotoCropper file={cropping} onCancel={() => setCropping(null)}
+            onDone={(file, preview) => { setCropping(null); onPhoto({ file, preview }); }} />
+        )}
       </div>
       <div>
         {editing ? (
