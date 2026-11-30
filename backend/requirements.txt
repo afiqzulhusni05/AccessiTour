@@ -8,3 +8,4 @@ pyjwt
 google-genai
 requests
 pytest
+pillow
