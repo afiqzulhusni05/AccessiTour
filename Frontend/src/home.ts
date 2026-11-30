@@ -27,6 +27,17 @@ export function confirmedTrips<T extends HomeTrip>(trips: T[], bookings: Booking
   return trips.filter((x) => x.segments.length > 0 && cityRows(x, bookings, itineraries).every((r) => r.stage === "final"));
 }
 
+/** Where a whole trip stands: the furthest-behind of its cities decides. */
+export type TripStatus = "needsGuide" | "awaitingGuide" | "awaitingPayment" | "awaitingConfirmation" | "confirmed";
+export function tripStatus(trip: HomeTrip, bookings: Booking[], itineraries: ItinerarySummary[]): TripStatus {
+  const stages = cityRows(trip, bookings, itineraries).map((r) => r.stage);
+  if (stages.length === 0 || stages.some((s) => s === "noGuide" || s === "turnedDown")) return "needsGuide";
+  if (stages.includes("waiting")) return "awaitingGuide";
+  if (stages.includes("pay")) return "awaitingPayment";
+  if (stages.some((s) => s !== "final")) return "awaitingConfirmation";
+  return "confirmed";
+}
+
 /** The trip happening now, or else the soonest one still to come; null when every trip is over. */
 export function nextTrip<T extends HomeTrip>(trips: T[], today: string): T | null {
   const live = trips.filter((x) => x.end_date >= today).sort((a, b) => a.start_date.localeCompare(b.start_date));
@@ -85,7 +96,8 @@ export function nextStep(trip: HomeTrip, bookings: Booking[], itineraries: Itine
   const mine = bookings.filter((b) => b.team?.trip_id === trip.id && OPEN.includes(b.status));
   const its = itineraries.filter((x) => x.trip_id === trip.id);
   const now = when(trip, today);
-  if (now.kind === "on") {
+  // "today's plan" only for a confirmed trip; one not confirmed yet still shows what it is waiting for
+  if (now.kind === "on" && tripStatus(trip, bookings, itineraries) === "confirmed") {
     const it = its.find((x) => x.start_date <= today && x.end_date >= today) ?? its[0];
     return { kind: "today", to: it ? `/trips/${it.id}` : `/t/${trip.id}` };
   }

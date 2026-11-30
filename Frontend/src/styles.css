@@ -1035,12 +1035,15 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 .nexttrip-shade { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .25rem; padding: 1.5rem;
   color: #fff; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.12) 100%); }
 .nexttrip-shade { text-shadow: 0 1px 3px rgba(0,0,0,.5); }
-.nexttrip-count, .nexttrip-cta { text-shadow: none; }
+.nexttrip-count, .nexttrip-cta, .tripstatus { text-shadow: none; }
 .page section.nexttrip h2 { margin: 0; font-size: clamp(1.6rem, 4.5vw, 2.3rem); color: #fff; overflow-wrap: anywhere; }
 .nexttrip p { margin: 0; color: #fff; }
 .nexttrip-eyebrow { font-size: .85rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
 .nexttrip-dates { opacity: .9; }
-.nexttrip-count { display: inline-block; align-self: flex-start; margin-top: .35rem !important; padding: .2rem .65rem; border-radius: 999px;
+.nexttrip-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .35rem !important; }
+.tripstatus { padding: .2rem .65rem; border-radius: 999px; font-weight: 700; font-size: .9rem; background: rgba(0,0,0,.45); color: #fff; border: 1.5px solid rgba(255,255,255,.75); text-shadow: none; }
+.tripstatus.confirmed { background: #e8f3ec; color: #1e6b34; border-color: #e8f3ec; }
+.nexttrip-count { display: inline-block; align-self: flex-start; padding: .2rem .65rem; border-radius: 999px;
   background: #fff; color: var(--harbor) !important; font-weight: 700; font-size: .9rem; }
 .nexttrip-guide { display: flex; align-items: center; gap: .5rem; margin-top: .5rem !important; font-weight: 600; }
 .nexttrip-guide .gavatar { border: 2px solid #fff; }

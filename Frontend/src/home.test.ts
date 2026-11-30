@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmedTrips, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
+import { confirmedTrips, tripStatus, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
 import type { Booking, ItinerarySummary } from "./types";
 
 const trip = (id: number, start: string, end: string, regions = ["SEOUL"]): HomeTrip => ({
@@ -50,8 +50,17 @@ describe("nextStep", () => {
     expect(nextStep(t1, [booking(5, 1, 10, "accepted")], [], TODAY)).toMatchObject({ kind: "pay", to: "/pay/5" });
     expect(nextStep(t1, [booking(5, 1, 10, "accepted", true)], [itin(7, 1, true, false)], TODAY)).toMatchObject({ kind: "review", to: "/trips/7" });
   });
+  it("says where the whole trip stands, and only opens today's plan once it is confirmed", () => {
+    expect(tripStatus(t1, [], [])).toBe("needsGuide");
+    expect(tripStatus(t1, [booking(5, 1, 10, "pending")], [])).toBe("awaitingGuide");
+    expect(tripStatus(t1, [booking(5, 1, 10, "accepted")], [])).toBe("awaitingPayment");
+    expect(tripStatus(t1, [{ ...booking(5, 1, 10, "accepted", true), itinerary_id: 7 }], [itin(7, 1, true, false)])).toBe("awaitingConfirmation");
+    expect(nextStep(t1, [], [], "2026-12-11").kind).toBe("chooseGuide"); // on now, but no guide yet
+  });
   it("opens today's plan while the trip is on", () => {
-    expect(nextStep(t1, [booking(5, 1, 10, "accepted", true)], [itin(7, 1, true, true)], "2026-12-11")).toEqual({ kind: "today", to: "/trips/7" });
+    const paid = { ...booking(5, 1, 10, "accepted", true), itinerary_id: 7 };
+    expect(tripStatus(t1, [paid], [itin(7, 1, true, true)])).toBe("confirmed");
+    expect(nextStep(t1, [paid], [itin(7, 1, true, true)], "2026-12-11")).toEqual({ kind: "today", to: "/trips/7" });
   });
 });
 
