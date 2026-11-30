@@ -136,6 +136,7 @@ export default function ProfilePage() {
     if (step === 0) {
       if (!p.start_date || !p.end_date) return setErr(t("err.noDates"));
       if (p.end_date < p.start_date) return setErr(t("err.dates"));
+      if (multi && stayDays({ start_date: p.start_date, end_date: p.end_date }) < legs.length) return setErr(t("multi.err.tooShort", { count: legs.length }));
       const bad = multi ? checkLegs(chained, p.start_date, p.end_date) : null;
       if (bad) return setErr(t(`multi.err.${bad[1]}`, { city: t(`region.${chained[bad[0]].region}`), prev: bad[0] ? t(`region.${chained[bad[0] - 1].region}`) : "" }));
       const long = stays().find((leg) => stayDays(leg) > team.MAX_SEGMENT_DAYS);
@@ -169,7 +170,8 @@ export default function ProfilePage() {
       const trip = await team.createTrip(tok, buildSegments(stays(), service, party_size, attributes, budget_per_day));
       nav(`/t/${trip.id}`);
     } catch (e) {
-      setErr(e instanceof ApiError && e.detail ? e.detail : t("multi.saveFailed"));
+      // 422: the team API refused the details (it sends a list, not a sentence); anything else is likely the connection
+      setErr(e instanceof ApiError && e.detail ? e.detail : e instanceof ApiError && e.status === 422 ? t("multi.refused") : t("multi.saveFailed"));
       setBusy(false);
     }
   };
