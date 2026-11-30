@@ -96,7 +96,7 @@ export default function GuideHome() {
       </section>
 
       <div className="statrow">
-        <Link to="/bookings" className="stat">
+        <Link to="/earnings" className="stat">
           <span className="stat-value">₩{stats.earned.toLocaleString()}</span>
           <span className="stat-label">{t("home.earned")}</span>
         </Link>

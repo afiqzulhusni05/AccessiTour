@@ -7,6 +7,7 @@ import LanguageMenu from "./LanguageMenu";
 import SosButton from "./SosButton";
 import GuideHome from "./pages/GuideHome";
 import BookingsPage from "./pages/BookingsPage";
+import EarningsPage from "./pages/EarningsPage";
 import GuideProfilePage from "./pages/GuideProfilePage";
 import PreferencesPage from "./pages/PreferencesPage";
 import LoginPage from "./pages/LoginPage";
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="/preferences" element={<Navigate to="/profile" replace />} />
         <Route path="/t/:id" element={<Private roles={TOURIST}><TeamTripPage /></Private>} />
         <Route path="/availability" element={<Private roles={["guide"]}><AvailabilityPage /></Private>} />
+        <Route path="/earnings" element={<Private roles={["guide"]}><EarningsPage /></Private>} />
         <Route path="/trips" element={<Private><TripsPage /></Private>} />
         <Route path="/trips/:id" element={<Private><TripPage /></Private>} />
         <Route path="/guide/itinerary/:id" element={<OldGuideLink />} />

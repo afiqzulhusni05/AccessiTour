@@ -391,6 +391,13 @@ const en = {
     title: "Recent matching activity", searches: "Guide searches", none: "No one has searched for a guide yet.",
     when: "When", tourist: "Traveller", city: "City", found: "Guides found", top: "Top match",
   },
+  earn: {
+    title: "Earnings", back: "Home", intro: "What travellers have paid you, by the month each trip starts.",
+    thisMonth: "Paid this month", allTime: "Paid in total", awaiting_one: "Still to be paid ({{count}} trip)", awaiting_other: "Still to be paid ({{count}} trips)",
+    chartTitle: "Last 6 months", paid: "Paid", awaitingShort: "Awaiting payment",
+    monthLine: "Paid {{paid}} · awaiting payment {{awaiting}}", none: "No accepted trips start this month.",
+    note: "Amounts are the fees quoted when each booking was made. Requests you haven't accepted and cancelled bookings aren't counted. Payment in this app is a demo: no real money moves.",
+  },
   home: {
     morning: "Good morning, {{name}}", afternoon: "Good afternoon, {{name}}", evening: "Good evening, {{name}}",
     nextTrip: "Your next trip", onNowTitle: "Your trip is on now",
@@ -879,6 +886,13 @@ const ko: typeof en = {
     title: "최근 매칭 활동", searches: "가이드 검색", none: "아직 가이드를 검색한 사람이 없어요.",
     when: "시간", tourist: "여행자", city: "도시", found: "검색된 가이드", top: "최상위 매칭",
   },
+  earn: {
+    title: "수입", back: "홈", intro: "여행자가 지급한 금액이에요. 여행이 시작하는 달을 기준으로 보여 줘요.",
+    thisMonth: "이번 달 지급됨", allTime: "총 지급액", awaiting_one: "지급 대기 ({{count}}건)", awaiting_other: "지급 대기 ({{count}}건)",
+    chartTitle: "최근 6개월", paid: "지급됨", awaitingShort: "지급 대기",
+    monthLine: "지급 {{paid}} · 지급 대기 {{awaiting}}", none: "이번 달에 시작하는 수락된 여행이 없어요.",
+    note: "금액은 예약할 때 제시된 요금이에요. 수락하지 않은 요청과 취소된 예약은 포함하지 않아요. 이 앱의 결제는 데모이며 실제 돈은 오가지 않아요.",
+  },
   home: {
     morning: "좋은 아침이에요, {{name}}님", afternoon: "안녕하세요, {{name}}님", evening: "좋은 저녁이에요, {{name}}님",
     nextTrip: "다음 여행", onNowTitle: "지금 여행 중이에요",
@@ -1331,6 +1345,13 @@ const ms: DeepPartial<typeof en> = {
     currentPassword: "Kata laluan semasa", passwordWhy: "Diperlukan untuk menukar e-mel. Anda akan log masuk dengan alamat baharu selepas ini.",
     wrongPassword: "Kata laluan semasa tidak betul.", taken: "Akaun lain sudah menggunakan e-mel ini.",
     invalid: "Masukkan nama dan alamat e-mel yang sah.",
+  },
+  earn: {
+    title: "Pendapatan", back: "Laman utama", intro: "Bayaran daripada pelancong, mengikut bulan setiap perjalanan bermula.",
+    thisMonth: "Dibayar bulan ini", allTime: "Jumlah dibayar", awaiting_one: "Belum dibayar ({{count}} perjalanan)", awaiting_other: "Belum dibayar ({{count}} perjalanan)",
+    chartTitle: "6 bulan lepas", paid: "Dibayar", awaitingShort: "Menunggu bayaran",
+    monthLine: "Dibayar {{paid}} · menunggu bayaran {{awaiting}}", none: "Tiada perjalanan diterima yang bermula bulan ini.",
+    note: "Jumlah ialah yuran yang disebut semasa tempahan dibuat. Permintaan yang belum diterima dan tempahan yang dibatalkan tidak dikira. Bayaran dalam aplikasi ini ialah demo: tiada wang sebenar berpindah.",
   },
   home: {
     morning: "Selamat pagi, {{name}}", afternoon: "Selamat petang, {{name}}", evening: "Selamat malam, {{name}}",
