@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.deps import get_current_user
-from app.models import PublicRestroom, User
+from app.models import PublicRestroom, Tourist, User
 from app.places import bounding_box, distance_m
 from app.schemas.places import RestaurantRead, RestroomRead, SightRead
 from app.services.tourapi import TourApiError, fetch_nearby_restaurants, fetch_nearby_sights
@@ -55,22 +55,38 @@ def nearby_restrooms(
     ]
 
 
+def avoids_pork(db: Session, user: User) -> bool:
+    """True for a tourist whose profile says halal or no pork."""
+    dietary = db.scalar(select(Tourist.dietary).where(Tourist.user_id == user.id))
+    return bool(dietary) and bool({"HALAL", "NO_PORK"} & {str(d).upper() for d in dietary})
+
+
 @router.get("/restaurants", response_model=list[RestaurantRead])
 def nearby_restaurants(
     lat: float = Query(ge=-90, le=90),
     lng: float = Query(ge=-180, le=180),
     radius_m: int = Query(default=1000, ge=100, le=5000),
     limit: int = Query(default=10, ge=1, le=30),
-    _: User = Depends(get_current_user),
+    no_pork: bool | None = Query(
+        default=None,
+        description="Leave out restaurants whose name shows they mainly serve pork. "
+        "Not set: on for tourists whose profile says halal or no pork.",
+    ),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    """Restaurants near (lat, lng) from TourAPI, in English, closest first."""
+    """Restaurants near (lat, lng) from TourAPI, in English, closest first.
+    For halal or no-pork travellers, restaurants whose name shows they mainly serve pork
+    are left out (TourAPI has no halal information, so this is a name check only)."""
+    if no_pork is None:
+        no_pork = avoids_pork(db, user)
     if not settings.data_go_kr_key:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "Restaurant search is not set up (DATA_GO_KR_KEY missing).",
         )
     try:
-        found = fetch_nearby_restaurants(settings.data_go_kr_key, lat, lng, radius_m, limit)
+        found = fetch_nearby_restaurants(settings.data_go_kr_key, lat, lng, radius_m, limit, exclude_pork=no_pork)
     except TourApiError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
     return [RestaurantRead(**r) for r in found]

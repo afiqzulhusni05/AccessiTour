@@ -98,3 +98,21 @@ def test_sights_merge_attractions_and_cultural_sites_closest_first(monkeypatch):
         ("Gyeongbokgung Palace (경복궁)", "Tourist attraction"),
     ]
     assert "cuisine" not in found[0] and found[0]["image_url"] == "https://example.test/m.jpg"
+
+
+# ---------- leaving out pork restaurants for halal / no-pork travellers
+
+from app.services.tourapi import looks_like_pork  # noqa: E402
+
+
+def test_pork_restaurants_are_recognised_by_name():
+    assert looks_like_pork("Hyeongje Jeontong Dwaeji Gukbap (형제전통돼지국밥)")
+    assert looks_like_pork("Subyeon Choego Dwaeji Gukbap Millak Main Store (수변최고돼지국밥 민락본점)")
+    assert looks_like_pork("Wonjo Jokbal (원조족발)")
+    assert looks_like_pork("Seoul Pork Belly House")
+
+
+def test_other_restaurants_are_kept():
+    assert not looks_like_pork("Halmae Bokguk (할매복국)")
+    assert not looks_like_pork("Modern Shabu House Gwanghwamun D Tower Branch (모던샤브하우스 광화문D타워점)")
+    assert not looks_like_pork("Starbucks Byuldabang (스타벅스 별다방)")
