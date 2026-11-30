@@ -6,7 +6,7 @@ Run from the backend folder:  pytest -v
 import datetime as dt
 
 from app.enums import BookingStatus
-from app.itinerary_rules import date_problem, status_for_approvals, time_problem
+from app.itinerary_rules import PAY_FIRST, approval_problem, date_problem, status_for_approvals, time_problem
 
 
 def test_booking_status_follows_the_approvals():
@@ -28,3 +28,9 @@ def test_a_stop_cannot_end_before_it_starts():
     assert time_problem(dt.time(10), dt.time(10)) is None  # no length set
     assert time_problem(dt.time(10), dt.time(11, 30)) is None
     assert time_problem(dt.time(11), dt.time(10)) is not None
+
+
+def test_the_tourist_pays_before_their_approval_confirms_the_trip():
+    assert approval_problem(by_tourist=True, paid=False) == PAY_FIRST
+    assert approval_problem(by_tourist=True, paid=True) is None
+    assert approval_problem(by_tourist=False, paid=False) is None  # the guide can approve any time

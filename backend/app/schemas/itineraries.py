@@ -90,6 +90,7 @@ class ItineraryRead(BaseModel):
     id: int
     booking_id: int
     booking_status: BookingStatus
+    paid_at: dt.datetime | None = None  # the tourist must pay before their approval confirms the trip
     trip_id: int
     region: Region
     start_date: dt.date
