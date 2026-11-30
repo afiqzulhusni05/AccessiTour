@@ -2,14 +2,25 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listBookings, listItineraries, teamToken } from "../api";
 import * as team from "../teamApi";
+import Avatar from "../Avatar";
 import BookingList from "../BookingList";
 import { useAuth } from "../AuthContext";
-import { Loading, Panel, Tile } from "../Dash";
+import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
+import { nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
+const PHOTO_CITIES = ["seoul", "busan", "jeju"]; // cities with a photo in public/landing
+const photoClass = (city: string) => "cityphoto " + (PHOTO_CITIES.includes(city) ? `city-${city}` : "city-other");
+const regionOf = (trip: HomeTrip) => trip.segments[0]?.region.toLowerCase() ?? "";
+const TASK_ICON: Record<Task["kind"], string> = { pay: "💳", review: "📝", chooseGuide: "🧭" };
+
+/**
+ * A tourist's home: the next trip up front (photo, countdown, guide, the one thing to do next), what needs them,
+ * their trips as photo cards, and ideas for a first trip when there are none yet.
+ */
 export default function TouristHome() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const user = useAuth().user!;
   // Planned trips (no guide accepted yet) live apart from itineraries, so load both, like My trips does.
   const plannedTrips = () => {
@@ -18,47 +29,149 @@ export default function TouristHome() {
   };
   const loadAll = () => Promise.all([listItineraries(), listBookings(), plannedTrips()]);
   const { data, setData, failed } = useLoad(loadAll);
-  const [trips, bookings, planned] = data ?? [null, [], []];
+  const [itineraries, bookings, planned] = data ?? [null, [], []];
   const pending = bookings.filter((b) => b.status === "pending");
   const reload = () => loadAll().then(setData).catch(() => {});
-  // A trip counts once, whether it is only planned or already has an itinerary.
-  const tripCount = trips ? new Set([...planned.map((p) => p.id), ...trips.map((x) => x.trip_id ?? -x.id)]).size : 0;
+
+  const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD, local time
+  const city = (id: string) => t(`region.${id.toLowerCase()}`);
+  const route = (trip: HomeTrip) => trip.segments.map((s) => city(s.region)).filter((c, i, all) => c !== all[i - 1]);
+  const shortDate = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
+  const hour = new Date().getHours();
+  const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: user.display_name });
+
+  const next = itineraries ? nextTrip(planned, today) : null;
+  const todo = itineraries ? tasks(planned, bookings, itineraries, today) : [];
+  const sorted = [...planned].sort((a, b) => (a.end_date < today ? 1 : 0) - (b.end_date < today ? 1 : 0) || a.start_date.localeCompare(b.start_date));
 
   return (
-    <div className="page full">
-      <h1>{t("dash.welcome", { name: user.display_name })}</h1>
-      {!trips ? <Loading failed={failed} /> : (
+    <div className="page full home">
+      <h1>{greeting}</h1>
+      {!itineraries ? <Loading failed={failed} /> : (
         <>
-          <div className="kpis">
-            <Tile label={t("booking.pending")} value={pending.length} to="/bookings?status=pending" />
-            <Tile label={t("dash.trips")} value={tripCount} to="/trips" />
-            <Tile label={t("dash.waitingForYou")} value={trips.filter((x) => !x.approved_by_tourist).length} to="/trips?state=waiting" />
-            <Tile label={t("dash.final")} value={trips.filter((x) => x.approved_by_tourist && x.approved_by_guide).length} to="/trips?state=final" />
-          </div>
-          <div className="panels">
-            {pending.length > 0 && (
-              <Panel title={t("booking.pending")} more="/bookings" span>
-                <BookingList bookings={pending} viewer="tourist" onChange={reload} />
-              </Panel>
-            )}
-            <Panel title={t("dash.yourTrips")} more={trips.length > 5 || planned.length > 5 ? "/trips" : undefined} span>
-              {trips.length === 0 && planned.length === 0 && <p className="muted">{t("trips.emptyTourist")}</p>}
-              {planned.length > 0 && (
-                <ul className="triplist">
-                  {planned.slice(0, 5).map((x) => (
-                    <li key={x.id}>
-                      <Link to={`/t/${x.id}`}>{x.segments.map((s) => t(`region.${s.region.toLowerCase()}`)).join(" → ")}</Link>
-                      <p className="muted">{x.start_date} – {x.end_date}</p>
+          {next && <NextTripCard trip={next} />}
+
+          {(planned.length > 0 || itineraries.length > 0) && (
+            <section className="needsyou" aria-labelledby="needs-title">
+              <h2 id="needs-title">{t("home.needsYou")}</h2>
+              {todo.length === 0 ? <p className="allset">✓ {t("home.allSet")}</p> : (
+                <ul>
+                  {todo.slice(0, 5).map((x, i) => (
+                    <li key={i}>
+                      <span className="taskicon" aria-hidden="true">{TASK_ICON[x.kind]}</span>
+                      <span className="tasktext">
+                        {x.kind === "pay" ? t("home.task.pay", { guide: x.booking.guide_name, city: city(x.city) })
+                          : x.kind === "review" ? t("home.task.review", { city: city(x.city) })
+                            : t("home.task.chooseGuide", { city: city(x.city) })}
+                      </span>
+                      <Link to={x.to} className="btn small primary">{t(`home.do.${x.kind}`)}</Link>
                     </li>
                   ))}
                 </ul>
               )}
-              {trips.length > 0 && <TripList trips={trips.slice(0, 5)} viewer="tourist" />}
-              <div className="rowbtns"><Link to="/plan" className="primary btn">{t("dash.planCta")}</Link></div>
-            </Panel>
-          </div>
+            </section>
+          )}
+
+          {pending.length > 0 && (
+            <div className="panels">
+              <Panel title={t("booking.pending")} more="/bookings" span>
+                <BookingList bookings={pending} viewer="tourist" onChange={reload} />
+              </Panel>
+            </div>
+          )}
+
+          {planned.length === 0 && itineraries.length === 0 ? (
+            <section className="inspire" aria-labelledby="inspire-title">
+              <h2 id="inspire-title">{t("home.inspireTitle")}</h2>
+              <p className="muted">{t("home.inspireIntro")}</p>
+              <ul className="tripcards">
+                {(["seoul", "busan", "jeju"] as const).map((c) => (
+                  <li key={c}>
+                    <Link to={`/plan?city=${c}`} className="tripcard">
+                      <span className={photoClass(c)} aria-hidden="true" />
+                      <span className="tripcard-body">
+                        <strong>{t(`home.idea.${c}.title`)}</strong>
+                        <span className="muted">{t(`home.idea.${c}.text`)}</span>
+                        <span className="tripcard-cta">{t("home.planHere", { city: city(c) })} →</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <section aria-labelledby="trips-title">
+              <div className="sectionhead">
+                <h2 id="trips-title">{t("dash.yourTrips")}</h2>
+                <Link to="/plan" className="btn small primary">+ {t("dash.planCta")}</Link>
+              </div>
+              {planned.length > 0 && (
+                <ul className="tripcards">
+                  {sorted.slice(0, 6).map((x) => {
+                    const done = x.end_date < today;
+                    const w = when(x, today);
+                    return (
+                      <li key={x.id}>
+                        <Link to={`/t/${x.id}`} className={"tripcard" + (done ? " past" : "")}>
+                          <span className={photoClass(regionOf(x))} aria-hidden="true">
+                            <span className="tripcard-badge">
+                              {done ? t("home.finished") : w.kind === "on" ? t("home.onNow") : t("home.inDays", { count: w.days })}
+                            </span>
+                          </span>
+                          <span className="tripcard-body">
+                            <span className="routechips">
+                              {route(x).map((c, i) => (
+                                <span key={i} className="routestop">{i > 0 && <span className="arrow" aria-hidden="true">→</span>}<span>{c}</span></span>
+                              ))}
+                            </span>
+                            <span className="muted">{shortDate(x.start_date)} – {shortDate(x.end_date)}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {itineraries.length > 0 && (
+                <div className="panels">
+                  <Panel title={t("teamtrip.itineraries")} more={itineraries.length > 5 ? "/trips" : undefined} span>
+                    <TripList trips={itineraries.slice(0, 5)} viewer="tourist" />
+                  </Panel>
+                </div>
+              )}
+            </section>
+          )}
+          <p className="footnote">{t("landing.credit")}</p>
         </>
       )}
     </div>
   );
+
+  function NextTripCard({ trip }: { trip: team.TeamTrip }) {
+    const w = when(trip, today);
+    const step = nextStep(trip, bookings, itineraries!, today);
+    const guide = tripGuide(trip, bookings);
+    return (
+      <section className={"nexttrip " + photoClass(regionOf(trip))} aria-labelledby="next-title">
+        <div className="nexttrip-shade">
+          <p className="nexttrip-eyebrow">{t(w.kind === "on" ? "home.onNowTitle" : "home.nextTrip")}</p>
+          <h2 id="next-title">{route(trip).join(" → ")}</h2>
+          <p className="nexttrip-dates">{shortDate(trip.start_date)} – {shortDate(trip.end_date)}</p>
+          <p className="nexttrip-count">
+            {w.kind === "on" ? t("home.dayOf", { day: w.day, of: w.of })
+              : w.days === 0 ? t("home.today") : t("home.startsIn", { count: w.days })}
+          </p>
+          {guide && (
+            <p className="nexttrip-guide">
+              <Avatar name={guide.guide_name} photo={guide.guide_photo} size="sm" />
+              <span>{t("home.withGuide", { name: guide.guide_name })}</span>
+            </p>
+          )}
+          <Link to={step.to} className="btn nexttrip-cta">
+            {t(`home.step.${step.kind}`, { guide: "guide" in step ? step.guide : "" })}
+          </Link>
+        </div>
+      </section>
+    );
+  }
 }

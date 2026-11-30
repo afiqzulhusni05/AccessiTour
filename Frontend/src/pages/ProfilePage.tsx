@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPreferences, teamToken } from "../api";
 import * as team from "../teamApi";
@@ -34,7 +34,8 @@ export default function ProfilePage() {
   // The cities, in visiting order. With one city its dates are simply the trip's dates.
   // The team API only knows Seoul, Busan and Jeju, and its own list of interests.
   const cities = CITIES.filter((c) => team.TEAM_REGIONS.includes(c.id));
-  const firstRegion = defaults().region;
+  const [params] = useSearchParams();
+  const firstRegion = params.get("city") ?? defaults().region; // e.g. from an idea card on the home page
   const [legs, setLegs] = useState<TripLeg[]>([{ region: cities.some((c) => c.id === firstRegion) ? firstRegion : "seoul", start_date: "", end_date: "" }]);
   const [cityText, setCityText] = useState("");
   const [adding, setAdding] = useState(false); // the city search box is open

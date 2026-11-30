@@ -1020,3 +1020,62 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 /* Profile header: the name becomes a text box while editing */
 .phead-name { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; max-width: 22rem; }
 .phead-name input { font-size: 1.1rem; font-weight: 700; }
+
+/* ---------- Tourist home: next-trip card, "Needs you", trip photo cards, ideas for a first trip ---------- */
+.cityphoto { display: block; background-size: cover; background-position: center; background-repeat: no-repeat; background-color: var(--harbor); }
+.cityphoto.city-seoul { background-image: url("/landing/seoul.jpg"), linear-gradient(135deg, #7c0019, #212529); }
+.cityphoto.city-busan { background-image: url("/landing/busan.jpg"), linear-gradient(135deg, #2a9d8f, #7c0019); }
+.cityphoto.city-jeju { background-image: url("/landing/jeju.jpg"), linear-gradient(135deg, #e5ccd1, #7c0019); }
+.cityphoto.city-other { background-image: linear-gradient(135deg, #7c0019, #212529); }
+
+.home h1 { margin-bottom: 1rem; }
+.home h2 { font-size: 1.2rem; }
+
+.page section.nexttrip { background-size: cover; background-position: center; background-repeat: no-repeat; padding: 0; border: 0; border-radius: 16px; overflow: hidden; margin: 0 0 1.25rem; min-height: 16rem; display: flex; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+.nexttrip-shade { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: .25rem; padding: 1.5rem;
+  color: #fff; background: linear-gradient(90deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.5) 50%, rgba(0,0,0,.12) 100%); }
+.nexttrip-shade { text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.nexttrip-count, .nexttrip-cta { text-shadow: none; }
+.page section.nexttrip h2 { margin: 0; font-size: clamp(1.6rem, 4.5vw, 2.3rem); color: #fff; overflow-wrap: anywhere; }
+.nexttrip p { margin: 0; color: #fff; }
+.nexttrip-eyebrow { font-size: .85rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.nexttrip-dates { opacity: .9; }
+.nexttrip-count { display: inline-block; align-self: flex-start; margin-top: .35rem !important; padding: .2rem .65rem; border-radius: 999px;
+  background: #fff; color: var(--harbor) !important; font-weight: 700; font-size: .9rem; }
+.nexttrip-guide { display: flex; align-items: center; gap: .5rem; margin-top: .5rem !important; font-weight: 600; }
+.nexttrip-guide .gavatar { border: 2px solid #fff; }
+.nexttrip-cta { align-self: flex-start; margin-top: .85rem; background: #fff; color: var(--harbor); border: 0; font-weight: 700; }
+.nexttrip-cta:hover { background: var(--tactile); color: var(--crimson-dark); }
+
+.page section.needsyou { margin: 0 0 1.25rem; }
+.needsyou h2 { margin: 0 0 .5rem; }
+.needsyou ul { list-style: none; margin: 0; padding: 0; }
+.needsyou li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--mist); }
+.needsyou li:first-child { border-top: 0; }
+.taskicon { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 50%; background: var(--tactile); font-size: 1.1rem; }
+.allset { margin: 0; color: #1e6b34; font-weight: 600; }
+
+.sectionhead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin: .5rem 0 .75rem; }
+.sectionhead h2 { margin: 0; }
+.tripcards { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.tripcard { display: flex; flex-direction: column; height: 100%; border-radius: 12px; overflow: hidden; background: #fff; border: 2px solid var(--mist);
+  color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.tripcard:hover, .tripcard:focus-visible { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.12); border-color: var(--harbor); }
+.tripcard .cityphoto { aspect-ratio: 16 / 9; position: relative; }
+.tripcard.past .cityphoto { filter: grayscale(.7); }
+.tripcard-badge { position: absolute; left: .6rem; top: .6rem; padding: .15rem .55rem; border-radius: 999px; background: #fff; color: var(--harbor); font-size: .78rem; font-weight: 700; }
+.tripcard.past .tripcard-badge { color: var(--muted); }
+.tripcard-body { display: grid; gap: .35rem; padding: .8rem .9rem 1rem; }
+.tripcard-body strong { font-size: 1.05rem; }
+.tripcard-cta { color: var(--harbor); font-weight: 700; font-size: .9rem; margin-top: .2rem; }
+.routechips { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; font-weight: 700; }
+.routestop { display: inline-flex; align-items: center; gap: .3rem; }
+.routestop > span:last-child { padding: .1rem .5rem; border-radius: 6px; background: var(--tactile); color: var(--crimson-dark); font-size: .88rem; }
+.routestop > .arrow { color: var(--muted); font-weight: 400; }
+@media (prefers-reduced-motion: reduce) { .tripcard { transition: none; } .tripcard:hover { transform: none; } }
+@media (max-width: 30rem) {
+  .nexttrip { min-height: 13rem; }
+  .nexttrip-shade { padding: 1.1rem; }
+  .needsyou li { grid-template-columns: auto minmax(0, 1fr); }
+  .needsyou li .btn { grid-column: 2; justify-self: start; }
+}
