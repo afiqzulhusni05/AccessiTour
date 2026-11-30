@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStep, nextTrip, tasks, when, type HomeTrip } from "./home";
+import { guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
 import type { Booking, ItinerarySummary } from "./types";
 
 const trip = (id: number, start: string, end: string, regions = ["SEOUL"]): HomeTrip => ({
@@ -52,5 +52,26 @@ describe("nextStep", () => {
   });
   it("opens today's plan while the trip is on", () => {
     expect(nextStep(t1, [booking(5, 1, 10, "accepted", true)], [itin(7, 1, true, true)], "2026-12-11")).toEqual({ kind: "today", to: "/trips/7" });
+  });
+});
+
+describe("guide home", () => {
+  const b = (id: number, status: Booking["status"], start: string, end: string, paid = false): Booking => ({
+    ...booking(id, 1, 10, status, paid), team: { trip_id: 1, segment_id: 10, total_price: 100000, start_date: start, end_date: end, status: "", hours: null, paid_at: paid ? "x" : null },
+  });
+  it("finds the next accepted booking and skips requests and finished ones", () => {
+    const list = [b(1, "pending", "2026-12-02", "2026-12-03"), b(2, "accepted", "2026-12-20", "2026-12-21"), b(3, "accepted", "2026-12-05", "2026-12-06"), b(4, "accepted", "2026-11-01", "2026-11-02")];
+    expect(nextBooking(list, TODAY)?.id).toBe(3);
+  });
+  it("lists requests to answer before itineraries to approve", () => {
+    expect(guideTasks([b(1, "pending", "2026-12-02", "2026-12-03")], [itin(7, 1, false, true)], TODAY).map((x) => x.kind)).toEqual(["answer", "reviewPlan"]);
+  });
+  it("marks each of the next 7 days as booked, free or neither", () => {
+    const days = week([b(3, "accepted", "2026-12-02", "2026-12-03")], ["2026-12-01", "2026-12-05"], TODAY);
+    expect(days.map((d) => (d.booked ? "B" : d.free ? "F" : "-")).join("")).toBe("FBB-F--");
+  });
+  it("adds up paid fees for this month and counts completed trips", () => {
+    expect(guideStats([b(1, "accepted", "2026-12-10", "2026-12-11", true), b(2, "completed", "2026-11-10", "2026-11-11", true), b(3, "accepted", "2026-12-12", "2026-12-13")], TODAY))
+      .toEqual({ earned: 100000, guided: 1 });
   });
 });

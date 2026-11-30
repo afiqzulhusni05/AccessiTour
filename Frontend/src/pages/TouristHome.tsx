@@ -8,10 +8,9 @@ import { useAuth } from "../AuthContext";
 import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
-import { nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
+import { cityPhotoClass, nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
-const PHOTO_CITIES = ["seoul", "busan", "jeju"]; // cities with a photo in public/landing
-const photoClass = (city: string) => "cityphoto " + (PHOTO_CITIES.includes(city) ? `city-${city}` : "city-other");
+const photoClass = cityPhotoClass;
 const regionOf = (trip: HomeTrip) => trip.segments[0]?.region.toLowerCase() ?? "";
 const TASK_ICON: Record<Task["kind"], string> = { pay: "💳", review: "📝", chooseGuide: "🧭" };
 

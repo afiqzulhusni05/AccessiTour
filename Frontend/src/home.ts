@@ -1,6 +1,10 @@
 /** What the tourist home page shows: the next trip and what needs the tourist now. Pure functions, tested in home.test.ts. */
 import type { Booking, ItinerarySummary } from "./types";
 
+const PHOTO_CITIES = ["seoul", "busan", "jeju"]; // cities with a photo in public/landing
+/** Classes for a city's photo background (a plain crimson gradient for a city without a photo). */
+export const cityPhotoClass = (city: string) => "cityphoto " + (PHOTO_CITIES.includes(city) ? `city-${city}` : "city-other");
+
 /** The parts of a team trip the home page uses. */
 export interface HomeTrip {
   id: number;
@@ -85,3 +89,49 @@ export function nextStep(trip: HomeTrip, bookings: Booking[], itineraries: Itine
 export const tripGuide = (trip: HomeTrip, bookings: Booking[]) =>
   bookings.filter((b) => b.team?.trip_id === trip.id && OPEN.includes(b.status))
     .sort((a, b) => a.team!.start_date.localeCompare(b.team!.start_date))[0] ?? null;
+
+// ---------- the guide's home
+
+/** The guide's booking happening now, or else the soonest accepted one still to come. */
+export function nextBooking(bookings: Booking[], today: string): Booking | null {
+  const live = bookings
+    .filter((b) => (b.status === "accepted" || b.status === "completed") && (b.team?.end_date ?? b.trip.end_date) >= today)
+    .sort((a, b) => (a.team?.start_date ?? a.trip.start_date).localeCompare(b.team?.start_date ?? b.trip.start_date));
+  return live[0] ?? null;
+}
+
+/** What needs the guide, most urgent first: answering requests, then itineraries waiting for their approval. */
+export type GuideTask =
+  | { kind: "answer"; booking: Booking; to: string }
+  | { kind: "reviewPlan"; itinerary: ItinerarySummary; to: string };
+export function guideTasks(bookings: Booking[], itineraries: ItinerarySummary[], today: string): GuideTask[] {
+  const answer = bookings.filter((b) => b.status === "pending" && (b.team?.end_date ?? b.trip.end_date) >= today)
+    .map((b): GuideTask => ({ kind: "answer", booking: b, to: "/bookings?status=pending" }));
+  const review = itineraries.filter((x) => !x.approved_by_guide && x.end_date >= today)
+    .map((x): GuideTask => ({ kind: "reviewPlan", itinerary: x, to: `/trips/${x.id}` }));
+  return [...answer, ...review];
+}
+
+/** The next 7 days for the guide: booked (with whom and where), free (marked available), or neither. */
+export type WeekDay = { date: string; booked: Booking | null; free: boolean };
+export function week(bookings: Booking[], freeDays: string[], today: string): WeekDay[] {
+  const free = new Set(freeDays);
+  const out: WeekDay[] = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(`${today}T00:00`);
+    d.setDate(d.getDate() + i);
+    const date = d.toLocaleDateString("sv");
+    const booked = bookings.find((b) => (b.status === "accepted" || b.status === "completed")
+      && (b.team?.start_date ?? b.trip.start_date) <= date && (b.team?.end_date ?? b.trip.end_date) >= date) ?? null;
+    out.push({ date, booked, free: free.has(date) });
+  }
+  return out;
+}
+
+/** Paid guide fees for trips starting this month, and trips guided so far (completed). */
+export function guideStats(bookings: Booking[], today: string) {
+  const month = today.slice(0, 7);
+  const earned = bookings.filter((b) => b.team?.paid_at && b.team.start_date.slice(0, 7) === month)
+    .reduce((sum, b) => sum + (b.team?.total_price ?? 0), 0);
+  return { earned, guided: bookings.filter((b) => b.status === "completed").length };
+}

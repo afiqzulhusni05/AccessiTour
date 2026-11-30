@@ -1079,3 +1079,33 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
   .needsyou li { grid-template-columns: auto minmax(0, 1fr); }
   .needsyou li .btn { grid-column: 2; justify-self: start; }
 }
+
+/* ---------- Guide home: needs chips on the next-traveller card, week strip, numbers ---------- */
+.nexttrip-needs { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem !important; }
+.nexttrip-needs span { padding: .1rem .55rem; border-radius: 999px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.5); font-size: .82rem; font-weight: 600; }
+.weekstrip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; }
+.weekday { display: grid; justify-items: center; gap: .15rem; padding: .55rem .25rem; border-radius: 10px; border: 2px solid var(--mist); background: #fff; text-align: center; min-width: 0; }
+.weekday.today { border-color: var(--ink); }
+.weekday.booked { background: var(--harbor); border-color: var(--harbor); color: #fff; }
+.weekday.free { background: #e8f3ec; border-color: #b9dcc5; }
+.wd-name { font-size: .75rem; font-weight: 700; text-transform: uppercase; opacity: .85; }
+.wd-num { font-size: 1.2rem; font-weight: 700; line-height: 1.1; }
+.wd-what { display: grid; font-size: .78rem; font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.wd-what small { font-weight: 400; opacity: .85; }
+.weeklegend { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: .6rem 0 0; font-size: .82rem; }
+.weeklegend .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: -.45rem; vertical-align: middle; }
+.dot.booked { background: var(--harbor); } .dot.free { background: #e8f3ec; border: 1px solid #b9dcc5; } .dot.off { background: #fff; border: 1px solid var(--mist); }
+.statrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0 0; }
+.stat { display: grid; gap: .15rem; padding: .9rem 1rem; border-radius: 12px; background: #fff; border: 2px solid var(--mist); color: var(--ink); text-decoration: none; }
+.stat:hover, .stat:focus-visible { border-color: var(--harbor); }
+.stat-value { font-size: 1.5rem; font-weight: 800; color: var(--harbor); }
+.stat-label { font-size: .85rem; color: var(--muted); font-weight: 600; }
+@media (max-width: 30rem) {
+  .weekstrip { gap: .25rem; }
+  .weekday { padding: .4rem .1rem; }
+  .wd-what small { display: none; }
+  .statrow { gap: .4rem; }
+  .stat { padding: .6rem .55rem; }
+  .stat-value { font-size: 1.1rem; overflow-wrap: anywhere; }
+  .stat-label { font-size: .75rem; }
+}
