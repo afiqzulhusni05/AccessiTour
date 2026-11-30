@@ -9,7 +9,7 @@ import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
 import { segmentCities } from "../multiCity";
-import { cityPhotoClass, nextStep, tripStatus, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
+import { cityPhotoClass, featuredTrip, nextStep, nextTrip, tripStatus, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
 const photoClass = cityPhotoClass;
 const regionOf = (trip: HomeTrip) => segmentCities(trip)[0] ?? "";
@@ -40,8 +40,8 @@ export default function TouristHome() {
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: user.display_name });
 
-  // the next trip, with a badge saying where it stands (needs a guide … confirmed)
-  const next = itineraries ? nextTrip(planned, today) : null;
+  // the trip furthest along (confirmed first, then …, a trip still needing a guide last), with a status badge
+  const next = itineraries ? featuredTrip(planned, bookings, itineraries, today) : null;
   const todo = itineraries ? tasks(planned, bookings, itineraries, today) : [];
   const sorted = [...planned].sort((a, b) => (a.end_date < today ? 1 : 0) - (b.end_date < today ? 1 : 0) || a.start_date.localeCompare(b.start_date));
 
@@ -157,7 +157,8 @@ export default function TouristHome() {
     return (
       <section className={"nexttrip " + photoClass(regionOf(trip))} aria-labelledby="next-title">
         <div className="nexttrip-shade">
-          <p className="nexttrip-eyebrow">{t(on ? "home.onNowTitle" : "home.nextTrip")}</p>
+          {/* "next" only when it really is the soonest trip; a further-along later trip can be featured instead */}
+          <p className="nexttrip-eyebrow">{t(on ? "home.onNowTitle" : nextTrip(planned, today)?.id === trip.id ? "home.nextTrip" : "home.yourTrip")}</p>
           <h2 id="next-title">{route(trip).join(" → ")}</h2>
           <p className="nexttrip-dates">{shortDate(trip.start_date)} – {shortDate(trip.end_date)}</p>
           <p className="nexttrip-badges">

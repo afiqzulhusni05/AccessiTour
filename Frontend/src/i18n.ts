@@ -414,7 +414,7 @@ const en = {
   home: {
     morning: "Good morning, {{name}}", afternoon: "Good afternoon, {{name}}", evening: "Good evening, {{name}}",
     status: { needsGuide: "⚠ Needs a guide", awaitingGuide: "⏳ Awaiting guide's reply", awaitingPayment: "💳 Awaiting payment", awaitingConfirmation: "📝 Awaiting confirmation", confirmed: "✓ Confirmed" },
-    nextTrip: "Your next trip", onNowTitle: "Your trip is on now",
+    yourTrip: "Your trip", nextTrip: "Your next trip", onNowTitle: "Your trip is on now",
     startsIn_one: "Starts tomorrow", startsIn_other: "Starts in {{count}} days", today: "Starts today", dayOf: "Day {{day}} of {{of}}",
     withGuide: "with {{name}}",
     step: { today: "Open today's plan", pay: "Pay {{guide}}", review: "Review your itinerary", waiting: "Waiting for {{guide}} to reply", chooseGuide: "Choose your guide", open: "Open trip" },
@@ -924,7 +924,7 @@ const ko: typeof en = {
   home: {
     morning: "좋은 아침이에요, {{name}}님", afternoon: "안녕하세요, {{name}}님", evening: "좋은 저녁이에요, {{name}}님",
     status: { needsGuide: "⚠ 가이드 필요", awaitingGuide: "⏳ 가이드 답변 대기", awaitingPayment: "💳 결제 대기", awaitingConfirmation: "📝 확정 대기", confirmed: "✓ 확정됨" },
-    nextTrip: "다음 여행", onNowTitle: "지금 여행 중이에요",
+    yourTrip: "내 여행", nextTrip: "다음 여행", onNowTitle: "지금 여행 중이에요",
     startsIn_one: "내일 시작해요", startsIn_other: "{{count}}일 후 시작해요", today: "오늘 시작해요", dayOf: "{{of}}일 중 {{day}}일째",
     withGuide: "{{name}} 가이드와 함께",
     step: { today: "오늘 일정 열기", pay: "{{guide}}에게 결제하기", review: "일정 확인하기", waiting: "{{guide}}의 답변을 기다리는 중", chooseGuide: "가이드 고르기", open: "여행 열기" },
@@ -1399,7 +1399,7 @@ const ms: DeepPartial<typeof en> = {
   home: {
     morning: "Selamat pagi, {{name}}", afternoon: "Selamat petang, {{name}}", evening: "Selamat malam, {{name}}",
     status: { needsGuide: "⚠ Perlukan pemandu", awaitingGuide: "⏳ Menunggu jawapan pemandu", awaitingPayment: "💳 Menunggu bayaran", awaitingConfirmation: "📝 Menunggu pengesahan", confirmed: "✓ Disahkan" },
-    nextTrip: "Perjalanan anda yang seterusnya", onNowTitle: "Perjalanan anda sedang berlangsung",
+    yourTrip: "Perjalanan anda", nextTrip: "Perjalanan anda yang seterusnya", onNowTitle: "Perjalanan anda sedang berlangsung",
     startsIn_one: "Bermula esok", startsIn_other: "Bermula dalam {{count}} hari", today: "Bermula hari ini", dayOf: "Hari {{day}} daripada {{of}}",
     withGuide: "bersama {{name}}",
     step: { today: "Buka rancangan hari ini", pay: "Bayar {{guide}}", review: "Semak jadual perjalanan", waiting: "Menunggu jawapan {{guide}}", chooseGuide: "Pilih pemandu anda", open: "Buka perjalanan" },

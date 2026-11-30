@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmedTrips, tripStatus, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
+import { confirmedTrips, featuredTrip, tripStatus, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
 import type { Booking, ItinerarySummary } from "./types";
 
 const trip = (id: number, start: string, end: string, regions = ["SEOUL"]): HomeTrip => ({
@@ -103,5 +103,18 @@ describe("tasks and paying first", () => {
   it("asks to pay, not to review, while the booking with that itinerary is unpaid", () => {
     const unpaid = { ...booking(5, 1, 10, "accepted"), itinerary_id: 7 };
     expect(tasks([], [unpaid], [itin(7, 1, true, false)], TODAY).map((x) => x.kind)).toEqual(["pay"]);
+  });
+});
+
+describe("featuredTrip", () => {
+  it("prefers the trip furthest along over the soonest one, and the soonest among equals", () => {
+    const soonNoGuide = trip(1, "2026-12-02", "2026-12-03");             // segment 10, nobody booked
+    const laterAccepted = trip(2, "2026-12-20", "2026-12-21");           // segment 20, accepted, unpaid
+    const laterPending = trip(3, "2026-12-10", "2026-12-11");            // segment 30, request sent
+    const past = trip(4, "2026-11-01", "2026-11-02");
+    const bks = [booking(5, 2, 20, "accepted"), booking(6, 3, 30, "pending")];
+    expect(featuredTrip([soonNoGuide, laterAccepted, laterPending, past], bks, [], TODAY)?.id).toBe(2);
+    expect(featuredTrip([soonNoGuide, trip(9, "2026-12-01", "2026-12-01")], [], [], TODAY)?.id).toBe(9);
+    expect(featuredTrip([past], [], [], TODAY)).toBeNull();
   });
 });

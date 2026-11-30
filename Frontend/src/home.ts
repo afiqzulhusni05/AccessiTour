@@ -38,6 +38,18 @@ export function tripStatus(trip: HomeTrip, bookings: Booking[], itineraries: Iti
   return "confirmed";
 }
 
+const PROGRESS: TripStatus[] = ["confirmed", "awaitingConfirmation", "awaitingPayment", "awaitingGuide", "needsGuide"];
+
+/**
+ * The trip for the big card: of the trips not over yet, the one furthest along (confirmed first, then awaiting
+ * confirmation, payment, a guide's reply, and last a trip still needing a guide); among equals, the soonest.
+ */
+export function featuredTrip<T extends HomeTrip>(trips: T[], bookings: Booking[], itineraries: ItinerarySummary[], today: string): T | null {
+  const rank = (x: T) => PROGRESS.indexOf(tripStatus(x, bookings, itineraries));
+  return trips.filter((x) => x.end_date >= today)
+    .sort((a, b) => rank(a) - rank(b) || a.start_date.localeCompare(b.start_date))[0] ?? null;
+}
+
 /** The trip happening now, or else the soonest one still to come; null when every trip is over. */
 export function nextTrip<T extends HomeTrip>(trips: T[], today: string): T | null {
   const live = trips.filter((x) => x.end_date >= today).sort((a, b) => a.start_date.localeCompare(b.start_date));
