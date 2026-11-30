@@ -459,3 +459,17 @@ export const nearbySights = (token: string, lat: number, lng: number, radiusM: n
 /** No sign-in needed: nobody should have to log in during an emergency. */
 export const nearbyHospitals = (lat: number, lng: number) =>
   call<TeamEmergency>("GET", `/emergency/hospitals?${near(lat, lng)}&limit=5`, null);
+
+// ---------- AI assistant
+
+export interface TeamPlaceCard {
+  kind: "restroom" | "restaurant" | "hospital"; name: string; distance_m: number | null;
+  latitude: number; longitude: number; detail: string | null; phone: string | null;
+}
+export interface TeamAssistantReply { reply: string; korean_phrase: string | null; action: "sos" | null; places: TeamPlaceCard[] }
+export interface TeamAssistantAsk {
+  message: string; language: "en" | "ms" | "ko"; itinerary_id?: number; lat?: number; lng?: number;
+  image_base64?: string; history?: { role: "traveller" | "assistant"; content: string }[];
+}
+export const askAssistant = (token: string, body: TeamAssistantAsk) =>
+  call<TeamAssistantReply>("POST", "/assistant/chat", token, body);

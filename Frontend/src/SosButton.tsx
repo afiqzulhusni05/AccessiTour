@@ -1,10 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getEmergencyCard, getNearbyHospitals, type Hospital } from "./api";
 import { useAuth } from "./AuthContext";
 import { CardFacts, isEmpty } from "./EmergencyCard";
 import type { EmergencyCard } from "./types";
+
+/** Fire this window event to open the SOS dialog from anywhere: window.dispatchEvent(new Event(OPEN_SOS_EVENT)). */
+export const OPEN_SOS_EVENT = "accessitour:open-sos";
 
 type State = "idle" | "locating" | "loading" | "done" | "noLocation" | "failed";
 
@@ -22,6 +25,15 @@ export default function SosButton() {
     dialog.current?.showModal();
     if (user?.role === "tourist") getEmergencyCard().then(setCard).catch(() => setCard(null));
   };
+
+  // The assistant opens this dialog when a message sounds like an emergency.
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    const onSos = () => openRef.current();
+    window.addEventListener(OPEN_SOS_EVENT, onSos);
+    return () => window.removeEventListener(OPEN_SOS_EVENT, onSos);
+  }, []);
 
   const findHospitals = () => {
     if (!navigator.geolocation) return setState("noLocation");

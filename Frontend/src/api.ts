@@ -321,3 +321,8 @@ export const getNearbyRestrooms = (lat: number, lng: number, accessibleOnly: boo
   authed((tok) => team.nearbyRestrooms(tok, lat, lng, accessibleOnly));
 export const getNearbyRestaurants = (lat: number, lng: number) => authed((tok) => team.nearbyRestaurants(tok, lat, lng));
 export const getNearbyHospitals = (lat: number, lng: number) => team.nearbyHospitals(lat, lng);
+
+// ---------- AI assistant
+
+export type { TeamPlaceCard as PlaceCard, TeamAssistantReply as AssistantReply, TeamAssistantAsk as AssistantAsk } from "./teamApi";
+export const askAssistant = (body: team.TeamAssistantAsk) => authed((tok) => team.askAssistant(tok, body));
