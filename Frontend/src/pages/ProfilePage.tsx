@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ApiError, getPreferences, teamToken } from "../api";
+import { ApiError, deleteTrip, getPreferences, teamToken } from "../api";
 import * as team from "../teamApi";
-import { buildSegments, chainLegs, checkLegs, citiesTitle, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
+import { buildSegments, chainLegs, checkLegs, citiesTitle, formFromTrip, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
 import { GenderPicker } from "../EmergencyCard";
 import MultiSelect from "../MultiSelect";
 import { CITIES } from "../regions";
@@ -37,6 +37,9 @@ export default function ProfilePage() {
   const cities = CITIES; // any city in Korea; each is matched through its province or metropolitan city (areaOf)
   const [params] = useSearchParams();
   const firstRegion = params.get("city") ?? defaults().region; // e.g. from an idea card on the home page
+  // ?edit=<trip id>: "Edit trip" on a trip with no guide requested yet. The team API can't change a trip, so
+  // the edited one is saved as a new trip and the old one is removed.
+  const editId = Number(params.get("edit")) || null;
   const [legs, setLegs] = useState<TripLeg[]>([{ region: cities.some((c) => c.id === firstRegion) ? firstRegion : "seoul", start_date: "", end_date: "" }]);
   const [adding, setAdding] = useState(false); // the city search box is open
   const [busy, setBusy] = useState(false);
@@ -92,6 +95,25 @@ export default function ProfilePage() {
     touched.current = true;
     setP((prev) => ({ ...prev, [k]: v }));
   };
+
+  // Editing: fill the form from the saved trip (cities, dates, hours, travellers, interests, budget) and the profile.
+  useEffect(() => {
+    const tok = teamToken();
+    if (!editId || !tok) return;
+    let live = true;
+    Promise.all([team.getTrip(tok, editId), getPreferences().catch(() => null)]).then(([trip, prefs]) => {
+      if (!live) return;
+      const f = formFromTrip(trip);
+      touched.current = true; // the plain "new trip" defaults below must not overwrite this
+      const { party_size: _, gender_preference, ...rest } = prefs ?? { party_size: 1, gender_preference: "any" as GenderPreference };
+      setP((prev) => ({ ...prev, ...rest, start_date: f.start_date, end_date: f.end_date, party_size: f.party_size,
+        interests: f.interests, budget_per_day: f.budget_per_day ?? prev.budget_per_day }));
+      setGender(gender_preference ?? "any");
+      setLegs(f.legs);
+      setService(f.service);
+    }).catch(() => live && setErr(t("multi.editLoadFailed")));
+    return () => { live = false; };
+  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new trip starts from the saved preferences, unless the traveller has already begun typing.
   useEffect(() => {
@@ -165,7 +187,8 @@ export default function ProfilePage() {
       await team.saveTouristPrefs(tok, { languages, mobility, interests, dietary, budget_per_day, party_size, gender_preference: gender });
       const attributes = interests.filter((i) => GUIDE_INTERESTS.includes(i)).map((i) => i.toUpperCase());
       const trip = await team.createTrip(tok, buildSegments(stays(), service, party_size, attributes, budget_per_day), citiesTitle(stays(), service));
-      nav(`/t/${trip.id}`);
+      if (editId) await deleteTrip(editId).catch(() => {}); // the old version; if it can't go, it simply stays in My trips
+      nav(`/t/${trip.id}`, { replace: Boolean(editId) });
     } catch (e) {
       // 422: the team API refused the details (it sends a list, not a sentence); anything else is likely the connection
       setErr(e instanceof ApiError && e.detail ? e.detail : e instanceof ApiError && e.status === 422 ? t("multi.refused") : t("multi.saveFailed"));
@@ -175,6 +198,7 @@ export default function ProfilePage() {
 
   return (
     <div className="page">
+      {editId && <p className="notice check" role="note">{t("multi.editing")}</p>}
       <ol className="steps" aria-label="Progress">
         {steps.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined} className={i === step ? "on" : i < step ? "done" : ""}>

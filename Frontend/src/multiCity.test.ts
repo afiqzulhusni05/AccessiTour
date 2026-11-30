@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSegments, chainLegs, citiesTitle, segmentCities, checkLegs, datesBetween, moveCity, moveLeg, stayDays, transferModes } from "./multiCity";
+import { buildSegments, chainLegs, citiesTitle, formFromTrip, segmentCities, checkLegs, datesBetween, moveCity, moveLeg, stayDays, transferModes } from "./multiCity";
 
 const leg = (region: string, start_date: string, end_date: string) => ({ region, start_date, end_date });
 const trip = [leg("seoul", "2026-11-10", "2026-11-12"), leg("busan", "2026-11-13", "2026-11-14"), leg("jeju", "2026-11-15", "2026-11-17")];
@@ -121,5 +121,21 @@ describe("cities across Korea", () => {
   });
   it("keeps one city per day for short sessions", () => {
     expect(citiesTitle([leg("jeonju", "2026-11-10", "2026-11-11")], { kind: "MICRO", start: "10:00", end: "12:00" })).toBe("cities:jeonju,jeonju");
+  });
+});
+
+describe("formFromTrip", () => {
+  it("turns a saved trip back into the form, with the chosen cities, budget per day and interests", () => {
+    const stays = [leg("gyeongju", "2026-11-10", "2026-11-12"), leg("seoul", "2026-11-13", "2026-11-14")];
+    const segments = buildSegments(stays, { kind: "FULL_DAY" }, 2, ["FOOD", "HISTORY"], 100000);
+    const form = formFromTrip({ title: citiesTitle(stays, { kind: "FULL_DAY" }), start_date: "2026-11-10", end_date: "2026-11-14", segments: segments.map((x) => ({ ...x, budget: x.budget ?? null })) });
+    expect(form).toMatchObject({ legs: stays, service: { kind: "FULL_DAY" }, party_size: 2, interests: ["food", "history"], budget_per_day: 100000 });
+  });
+  it("joins short sessions back into one stay per city and keeps their hours", () => {
+    const stays = [leg("jeonju", "2026-11-10", "2026-11-11"), leg("busan", "2026-11-12", "2026-11-12")];
+    const service = { kind: "MICRO" as const, start: "10:00", end: "14:00" };
+    const segments = buildSegments(stays, service, 1, [], 50000);
+    const form = formFromTrip({ title: citiesTitle(stays, service), start_date: "2026-11-10", end_date: "2026-11-12", segments: segments.map((x) => ({ ...x, budget: x.budget ?? null })) });
+    expect(form).toMatchObject({ legs: stays, service, budget_per_day: 50000 });
   });
 });

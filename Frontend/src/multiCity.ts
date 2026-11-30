@@ -142,3 +142,34 @@ export function segmentCities(trip: { title?: string | null; segments: { region:
   const ids = trip.title.slice(7).split(",");
   return ids.length === areas.length && ids.every((id, i) => areaOf(id) === areas[i]) ? ids : areas;
 }
+
+/** A saved trip turned back into the trip form's fields, for editing it ("Edit trip"). */
+export interface TripForm {
+  start_date: string; end_date: string; legs: TripLeg[]; service: GuideService;
+  party_size: number; interests: string[]; budget_per_day: number | null;
+}
+export function formFromTrip(trip: {
+  title?: string | null; start_date: string; end_date: string;
+  segments: { region: string; service_type: string; start_date: string; end_date: string; group_size: number;
+    attributes: string[]; budget: number | null; start_time?: string | null; end_time?: string | null }[];
+}): TripForm {
+  const cities = segmentCities(trip);
+  const segs = trip.segments.map((s, i) => ({ ...s, city: cities[i] }));
+  // short sessions are one segment per day: consecutive days in the same city become one stay again
+  const legs: TripLeg[] = [];
+  for (const s of segs) {
+    const last = legs[legs.length - 1];
+    if (last && last.region === s.city) last.end_date = s.end_date;
+    else legs.push({ region: s.city, start_date: s.start_date, end_date: s.end_date });
+  }
+  const first = segs[0];
+  const micro = first?.service_type === "MICRO" && first.start_time && first.end_time;
+  const budget = first?.budget == null ? null : micro ? first.budget : Math.round(first.budget / Math.max(1, stayDays(first)));
+  return {
+    start_date: trip.start_date, end_date: trip.end_date, legs,
+    service: micro ? { kind: "MICRO", start: first.start_time!.slice(0, 5), end: first.end_time!.slice(0, 5) } : { kind: "FULL_DAY" },
+    party_size: first?.group_size ?? 1,
+    interests: (first?.attributes ?? []).map((a) => a.toLowerCase()),
+    budget_per_day: budget,
+  };
+}

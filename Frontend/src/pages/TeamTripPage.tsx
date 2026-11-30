@@ -148,6 +148,12 @@ export default function TeamTripPage() {
       <h1>{trip.segments.map(city).filter((c, i, all) => c !== all[i - 1]).join(" → ")}</h1>
       <div className="head">
         <p className="muted">{trip.start_date} – {trip.end_date}</p>
+        {/* the trip can change until a guide has been asked: then they have seen these details */}
+        {trip.segments.every((s) => bookingsFor(s).length === 0) ? (
+          <Link to={`/plan?edit=${trip.id}`} className="btn ghost small">✏️ {t("teamtrip.edit")}</Link>
+        ) : (
+          <button type="button" className="ghost small" onClick={() => setMsg(t("teamtrip.editBlocked"))}>✏️ {t("teamtrip.edit")}</button>
+        )}
         <button type="button" className="ghost small danger" onClick={async () => {
           if (!window.confirm(t("teamtrip.confirmDelete"))) return;
           setMsg("");
@@ -159,7 +165,7 @@ export default function TeamTripPage() {
           }
         }}>{t("teamtrip.delete")}</button>
       </div>
-      {msg && booking && <p role="alert" className="error">{msg}</p>}
+      {msg && (booking || msg === t("teamtrip.editBlocked")) && <p role="alert" className="error">{msg}</p>}
       {allItems.length > 0 && <TripProgress items={allItems} title={multi ? t("multi.overall") : undefined} />}
 
       {multi && (
