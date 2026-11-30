@@ -59,8 +59,11 @@ describe("guide home", () => {
   const b = (id: number, status: Booking["status"], start: string, end: string, paid = false): Booking => ({
     ...booking(id, 1, 10, status, paid), team: { trip_id: 1, segment_id: 10, total_price: 100000, start_date: start, end_date: end, status: "", hours: null, paid_at: paid ? "x" : null },
   });
-  it("finds the next accepted booking and skips requests and finished ones", () => {
-    const list = [b(1, "pending", "2026-12-02", "2026-12-03"), b(2, "accepted", "2026-12-20", "2026-12-21"), b(3, "accepted", "2026-12-05", "2026-12-06"), b(4, "accepted", "2026-11-01", "2026-11-02")];
+  it("finds the next confirmed booking, skipping requests, finished ones and ones not confirmed yet", () => {
+    const conf = (x: Booking): Booking => ({ ...x, team: { ...x.team!, status: "CONFIRMED" } });
+    const list = [conf(b(1, "pending", "2026-12-02", "2026-12-03")), conf(b(2, "accepted", "2026-12-20", "2026-12-21")),
+      b(5, "accepted", "2026-12-04", "2026-12-04"), // accepted, itinerary not agreed yet
+      conf(b(3, "accepted", "2026-12-05", "2026-12-06")), conf(b(4, "accepted", "2026-11-01", "2026-11-02"))];
     expect(nextBooking(list, TODAY)?.id).toBe(3);
   });
   it("lists requests to answer before itineraries to approve", () => {

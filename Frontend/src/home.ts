@@ -106,10 +106,13 @@ export const tripGuide = (trip: HomeTrip, bookings: Booking[]) =>
 
 // ---------- the guide's home
 
-/** The guide's booking happening now, or else the soonest accepted one still to come. */
+/** A booking both sides confirmed (itinerary approved by both, and so paid): the team API marks it CONFIRMED. */
+const confirmedBooking = (b: Booking) => (b.team ? b.team.status === "CONFIRMED" || b.team.status === "COMPLETED" : b.status === "accepted");
+
+/** The guide's confirmed booking happening now, or else the soonest confirmed one still to come. */
 export function nextBooking(bookings: Booking[], today: string): Booking | null {
   const live = bookings
-    .filter((b) => (b.status === "accepted" || b.status === "completed") && (b.team?.end_date ?? b.trip.end_date) >= today)
+    .filter((b) => (b.status === "accepted" || b.status === "completed") && confirmedBooking(b) && (b.team?.end_date ?? b.trip.end_date) >= today)
     .sort((a, b) => (a.team?.start_date ?? a.trip.start_date).localeCompare(b.team?.start_date ?? b.trip.start_date));
   return live[0] ?? null;
 }
