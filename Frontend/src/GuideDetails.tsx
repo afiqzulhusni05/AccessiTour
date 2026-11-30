@@ -173,7 +173,11 @@ export function GuideCompare({ matches, seg, busy, onRequest, onClose, onView, o
     t("gdetail.why"),
     ...factors.map((f): [string, (m: team.TeamMatch) => ReactNode] => [t(`tfactor.${f}`), (m) => {
       const x = m.breakdown.find((b) => b.factor === f);
-      return x ? <span className={x.score >= 0.99 ? "gc-yes" : "gc-weak"} title={x.reason}>{x.score >= 0.99 ? "✓" : "–"} <small>{x.reason}</small></span> : null;
+      return x ? (
+        <span className={"gc-factor " + (x.score >= 0.99 ? "gc-yes" : "gc-weak")}>
+          <span aria-hidden="true">{x.score >= 0.99 ? "✓" : "–"}</span><span className="gc-reason">{x.reason}</span>
+        </span>
+      ) : null;
     }]),
     t("gdetail.aboutGuide"),
     [t("trip.language"), (m) => L.langs(m.guide).join(", ")],
@@ -191,15 +195,21 @@ export function GuideCompare({ matches, seg, busy, onRequest, onClose, onView, o
       </header>
       <div className="gc-scroll">
         <table className={`gc-table n${matches.length}`}>
+          {/* a fixed label column, then equal columns for the guides */}
+          <colgroup><col className="gc-labelcol" />{matches.map((m) => <col key={m.guide.id} />)}</colgroup>
           <thead>
             <tr>
               <td />
               {matches.map((m) => (
                 <th key={m.guide.id} scope="col">
-                  <Avatar name={m.guide.full_name} photo={m.guide.photo_url} size="md" />
-                  <span className="gc-name">{m.guide.full_name}</span>
-                  {m.guide.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}
-                  <button type="button" className="textlink" onClick={() => onView(m)}>{t("gdetail.view")}</button>
+                  <div className="gc-who">
+                    <Avatar name={m.guide.full_name} photo={m.guide.photo_url} size="md" />
+                    <div>
+                      <button type="button" className="namebtn gc-name" onClick={() => onView(m)}
+                        aria-label={t("gdetail.viewOf", { name: m.guide.full_name })}>{m.guide.full_name}</button>
+                      {m.guide.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}
+                    </div>
+                  </div>
                 </th>
               ))}
             </tr>
@@ -218,7 +228,8 @@ export function GuideCompare({ matches, seg, busy, onRequest, onClose, onView, o
               {matches.map((m) => (
                 <td key={m.guide.id}>
                   <button type="button" className="primary small" disabled={busy || isPartly(m)} onClick={() => onRequest(m)}>{t("teamtrip.request")}</button>
-                  <button type="button" className="ghost small" onClick={() => onRemove(m)}>{t("gdetail.remove")}</button>
+                  <button type="button" className="ghost small" onClick={() => onView(m)}>{t("gdetail.view")}</button>
+                  <button type="button" className="textlink" onClick={() => onRemove(m)}>{t("gdetail.remove")}</button>
                 </td>
               ))}
             </tr>
