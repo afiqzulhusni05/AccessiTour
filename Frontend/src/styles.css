@@ -995,3 +995,13 @@ a.whoami:focus-visible { outline: 3px solid var(--harbor); outline-offset: 2px; 
   .gc-table td, .gc-table thead th { min-width: 0; }
   .gc-table.n3 td, .gc-table.n3 thead th { min-width: 6.5rem; } /* three guides: scroll sideways, labels stay put */
 }
+
+/* "One guide" / "Mix of guides" switch above the guide list */
+.modeswitch { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .5rem 0 1rem; }
+.modeswitch button { display: grid; gap: .15rem; justify-items: start; text-align: left; padding: .6rem .85rem; min-height: 44px;
+  border: 2px solid var(--mist); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 400; }
+.modeswitch button:hover { border-color: var(--harbor); background: #fff; }
+.modeswitch button[aria-pressed="true"] { border-color: var(--harbor); background: var(--tactile); }
+.modeswitch strong { font-size: 1rem; }
+.modeswitch small { color: var(--muted); font-size: .82rem; }
+.modeswitch button[aria-pressed="true"] small { color: var(--ink); }

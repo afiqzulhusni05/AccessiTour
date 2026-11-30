@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ApiError, deleteTrip, getItinerary, listBookings, requestTeamBooking, teamToken } from "../api";
+import { ApiError, deleteTrip, getConnectingOptions, getItinerary, listBookings, requestTeamBooking, teamToken } from "../api";
 import BookingList from "../BookingList";
 import ItineraryView from "../ItineraryView";
 import { stayDays } from "../multiCity";
@@ -36,6 +36,8 @@ export default function TeamTripPage() {
   const [viewing, setViewing] = useState<team.TeamMatch | null>(null); // guide whose full profile is open
   const [picked, setPicked] = useState<{ seg: number; ids: number[] }>({ seg: 0, ids: [] }); // guides ticked to compare
   const [comparing, setComparing] = useState(false);
+  const [mode, setMode] = useState<Record<number, "one" | "mix">>({}); // by segment id: the tourist's pick
+  const [mixCount, setMixCount] = useState<Record<number, number>>({}); // by segment id: how many guide mixes exist
 
   const load = useCallback(async () => {
     const tok = teamToken()!;
@@ -57,6 +59,18 @@ export default function TeamTripPage() {
   }, [load]);
 
   const onItinerary = useCallback((it: Itinerary) => setItineraries((prev) => ({ ...prev, [it.trip.team_booking_id!]: it })), []);
+
+  // How many ways a few guides could share this stay, for the "Mix of guides" switch (short sessions have none).
+  const segNow = trip?.segments[tab];
+  const mixable = Boolean(segNow && segNow.service_type !== "MICRO" && segNow.start_date !== segNow.end_date);
+  useEffect(() => {
+    if (!segNow || !mixable || segNow.id in mixCount) return;
+    let live = true;
+    getConnectingOptions(segNow.id)
+      .then((r) => live && setMixCount((c) => ({ ...c, [segNow.id]: r.options.length })))
+      .catch(() => live && setMixCount((c) => ({ ...c, [segNow.id]: 0 })));
+    return () => { live = false; };
+  }, [segNow?.id, mixable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const back = <Link to="/trips" className="backlink">← {t("multi.back")}</Link>;
   if (failed) return <div className="page wide">{back}<p role="alert" className="error">{t("multi.notFound")}</p></div>;
@@ -114,6 +128,10 @@ export default function TeamTripPage() {
   });
   const ask = (m: team.TeamMatch) => { setViewing(null); setComparing(false); request(seg, m); };
   const multi = trip.segments.length > 1;
+  const mixes = mixCount[seg.id];
+  // starts on "Mix of guides" only when nobody can be booked for the whole stay and a mix exists
+  const mix = mixable && (mode[seg.id] ?? (found?.items.every(isPartly) !== false && (mixes ?? 0) > 0 ? "mix" : "one")) === "mix";
+  const oneCount = found?.items.filter((m) => !isPartly(m)).length ?? 0;
 
   return (
     <div className="page wide">
@@ -180,7 +198,25 @@ export default function TeamTripPage() {
           <>
             {turnedDown(seg).length > 0 && <p className="notice check">{t("teamtrip.again")}</p>}
             <h2>{t("teamtrip.guidesFor", { city: city(seg) })}</h2>
+            {mixable && (
+              <div className="modeswitch" role="group" aria-label={t("teamtrip.howMany")}>
+                <button type="button" aria-pressed={!mix} onClick={() => setMode((x) => ({ ...x, [seg.id]: "one" }))}>
+                  <strong>{t("teamtrip.oneGuide")}</strong>
+                  <small>{t("teamtrip.oneGuideHint", { count: oneCount })}</small>
+                </button>
+                <button type="button" aria-pressed={mix} onClick={() => setMode((x) => ({ ...x, [seg.id]: "mix" }))}>
+                  <strong>{t("teamtrip.mixTitle")}</strong>
+                  <small>{mixes === undefined ? "…" : t("teamtrip.mixHint", { count: mixes })}</small>
+                </button>
+              </div>
+            )}
             <p role="alert" className="error">{msg}</p>
+            {mix ? (
+              <>
+                {mixes === 0 && <p>{t("teamtrip.noMix")}</p>}
+                <CoveragePlanner key={seg.id} segmentId={seg.id} onBooked={reload} title={t("teamtrip.mixTitle")} />
+              </>
+            ) : (<>
             {!found || found.items.length === 0 ? (
               <p>{t("teamtrip.none")}</p>
             ) : (
@@ -284,7 +320,7 @@ export default function TeamTripPage() {
               <GuideCompare matches={compareList} seg={seg} busy={busy !== null} onRequest={ask} onClose={() => setComparing(false)}
                 onView={(m) => setViewing(m)} onRemove={(m) => { if (compareList.length <= 2) setComparing(false); toggleCompare(m.guide.id); }} />
             )}
-            {seg.service_type !== "MICRO" && <CoveragePlanner key={seg.id} segmentId={seg.id} onBooked={reload} />}
+            </>)}
             {found && found.excluded.length > 0 && (
               <details className="excluded">
                 <summary>{t("teamtrip.excluded", { count: found.excluded.length })}</summary>
