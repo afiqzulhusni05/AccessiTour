@@ -17,7 +17,7 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.enums import BookingStatus, EditedBy, MobilityLevel
 from app.ai_draft_worker import fill_with_ai_draft
-from app.itinerary_rules import HAS_ITINERARY, PLANNING, date_problem, status_for_approvals, time_problem
+from app.itinerary_rules import HAS_ITINERARY, PLANNING, approval_problem, date_problem, status_for_approvals, time_problem
 from app.models import Booking, Guide, Itinerary, ItineraryComment, ItineraryItem, Tourist, Trip, TripSegment, User, UserRole
 from app.routers.bookings import get_my_booking, to_read
 from app.schemas.itineraries import (
@@ -82,7 +82,7 @@ def read(db: Session, itinerary: Itinerary, booking: Booking, user: User) -> Iti
         .order_by(ItineraryComment.created_at, ItineraryComment.id)
     ).all()
     return ItineraryRead(
-        id=itinerary.id, booking_id=booking.id, booking_status=booking.status, trip_id=b.trip_id, region=b.region,
+        id=itinerary.id, booking_id=booking.id, booking_status=booking.status, paid_at=booking.paid_at, trip_id=b.trip_id, region=b.region,
         start_date=b.start_date, end_date=b.end_date, group_size=b.group_size, tourist=b.tourist, guide=b.guide,
         you_are=side(user), accessibility_review=itinerary.needs_accessibility_check,
         approved_by_tourist=itinerary.approved_by_tourist, approved_by_guide=itinerary.approved_by_guide,
@@ -298,9 +298,12 @@ def add_comment(
 
 @router.post("/{itinerary_id}/approve", response_model=ItineraryRead)
 def approve(itinerary_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Each side approves the plan as it is. When both have, the booking is confirmed."""
+    """Each side approves the plan as it is. When both have, the booking is confirmed; the tourist pays first."""
     itinerary, booking = get_my_itinerary(db, user, itinerary_id)
     check_editable(booking)
+    problem = approval_problem(user.role != UserRole.GUIDE, booking.paid_at is not None)
+    if problem:
+        raise HTTPException(status_code=409, detail=problem)
     if user.role == UserRole.GUIDE:
         open_checks = db.scalar(select(ItineraryItem.id).where(
             ItineraryItem.itinerary_id == itinerary.id, ItineraryItem.needs_accessibility_check.is_(True)

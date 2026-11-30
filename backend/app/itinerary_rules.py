@@ -25,6 +25,17 @@ def status_for_approvals(by_tourist: bool, by_guide: bool) -> BookingStatus:
     return BookingStatus.ITINERARY_DRAFT
 
 
+PAY_FIRST = "Pay for this booking first to confirm your trip"
+
+
+def approval_problem(by_tourist: bool, paid: bool) -> str | None:
+    """A trip is confirmed when both sides approve, so the tourist's approval needs the booking paid first.
+    The guide can approve at any time."""
+    if by_tourist and not paid:
+        return PAY_FIRST
+    return None
+
+
 def date_problem(day: dt.date, start: dt.date, end: dt.date) -> str | None:
     if day < start or day > end:
         return f"The date must be between {start} and {end}"
