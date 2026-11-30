@@ -1005,3 +1005,6 @@ a.whoami:focus-visible { outline: 3px solid var(--harbor); outline-offset: 2px; 
 .modeswitch strong { font-size: 1rem; }
 .modeswitch small { color: var(--muted); font-size: .82rem; }
 .modeswitch button[aria-pressed="true"] small { color: var(--ink); }
+
+/* Trip form: dates filled in from the trip's dates (arrival, and the last city's departure) */
+input.autodate { background: var(--paper); border-style: dashed; color: var(--ink); cursor: default; }

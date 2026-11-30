@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSegments, checkLegs, datesBetween, moveLeg, stayDays, transferModes } from "./multiCity";
+import { buildSegments, chainLegs, checkLegs, datesBetween, moveCity, moveLeg, stayDays, transferModes } from "./multiCity";
 
 const leg = (region: string, start_date: string, end_date: string) => ({ region, start_date, end_date });
 const trip = [leg("seoul", "2026-11-10", "2026-11-12"), leg("busan", "2026-11-12", "2026-11-14"), leg("jeju", "2026-11-15", "2026-11-17")];
@@ -25,6 +25,28 @@ describe("checkLegs", () => {
     expect(checkLegs([trip[0], leg("busan", "2026-11-11", "2026-11-14")], "2026-11-10", "2026-11-17")).toEqual([1, "beforePrevious"]);
     expect(checkLegs(trip, "2026-11-10", "2026-11-16")).toEqual([2, "outsideTrip"]);
     expect(checkLegs(trip, "2026-11-11", "2026-11-17")).toEqual([0, "outsideTrip"]);
+  });
+});
+
+describe("chainLegs", () => {
+  it("starts and ends with the trip, and each city starts the day the previous one ends", () => {
+    const out = chainLegs([leg("seoul", "", "2026-11-12"), leg("busan", "2026-11-01", "2026-11-14"), leg("jeju", "", "")], "2026-11-10", "2026-11-17");
+    expect(out.map((l) => [l.start_date, l.end_date])).toEqual([["2026-11-10", "2026-11-12"], ["2026-11-12", "2026-11-14"], ["2026-11-14", "2026-11-17"]]);
+    expect(checkLegs(out, "2026-11-10", "2026-11-17")).toBeNull();
+  });
+  it("shares the days evenly when no departure day is chosen, and replaces ones that no longer fit", () => {
+    expect(chainLegs([leg("seoul", "", ""), leg("jeju", "", "")], "2026-11-30", "2026-12-04").map((l) => [l.start_date, l.end_date]))
+      .toEqual([["2026-11-30", "2026-12-02"], ["2026-12-02", "2026-12-04"]]);
+    expect(chainLegs([leg("seoul", "", "2026-12-20"), leg("jeju", "", "")], "2026-11-30", "2026-12-04")[0].end_date).toBe("2026-12-02");
+  });
+  it("leaves the dates empty until both trip dates are set", () => {
+    expect(chainLegs([leg("seoul", "2026-11-10", "2026-11-12")], "2026-11-10", "")).toEqual([leg("seoul", "", "")]);
+  });
+});
+
+describe("moveCity", () => {
+  it("swaps the cities but keeps the dates in place", () => {
+    expect(moveCity(trip, 0, 1).map((l) => [l.region, l.start_date])).toEqual([["busan", "2026-11-10"], ["seoul", "2026-11-12"], ["jeju", "2026-11-15"]]);
   });
 });
 

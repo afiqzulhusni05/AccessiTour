@@ -26,6 +26,34 @@ export function checkLegs(legs: TripLeg[], tripStart: string, tripEnd: string): 
   return null;
 }
 
+const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00`); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv"); };
+const daysApart = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/**
+ * Fills in the cities' dates from the trip's: the first city starts on the trip's first day, the last city ends on
+ * its last day, and each city starts on the day the previous one ends (the travel day). Only the departure days in
+ * between are the traveller's choice; one that is missing or no longer fits gets an even share of the days left.
+ * Without both trip dates the cities' dates are left empty.
+ */
+export function chainLegs<T extends TripLeg>(legs: T[], tripStart: string, tripEnd: string): T[] {
+  if (!tripStart || !tripEnd || tripEnd < tripStart) return legs.map((l) => ({ ...l, start_date: "", end_date: "" }));
+  let from = tripStart;
+  return legs.map((leg, i) => {
+    const last = i === legs.length - 1;
+    let to = last ? tripEnd : leg.end_date;
+    if (!to || to < from || to > tripEnd) to = addDays(from, Math.round(daysApart(from, tripEnd) / (legs.length - i)));
+    const out = { ...leg, start_date: from, end_date: to };
+    from = to;
+    return out;
+  });
+}
+
+/** Moves a city earlier or later in the trip; the date slots stay where they are, so the dates stay in order. */
+export function moveCity<T extends TripLeg>(legs: T[], from: number, by: -1 | 1): T[] {
+  const moved = moveLeg(legs, from, by);
+  return moved.map((leg, i) => ({ ...leg, start_date: legs[i].start_date, end_date: legs[i].end_date }));
+}
+
 /** Moves the city at `from` one place up (-1) or down (+1). Out-of-range moves return the list unchanged. */
 export function moveLeg<T>(legs: T[], from: number, by: -1 | 1): T[] {
   const to = from + by;

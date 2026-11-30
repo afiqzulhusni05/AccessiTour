@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPreferences, teamToken } from "../api";
 import * as team from "../teamApi";
-import { buildSegments, checkLegs, MAX_LEGS, moveLeg, stayDays, type GuideService } from "../multiCity";
+import { buildSegments, chainLegs, checkLegs, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
 import { GenderPicker } from "../EmergencyCard";
 import MultiSelect from "../MultiSelect";
 import { CITIES, PROVINCES } from "../regions";
@@ -42,6 +42,8 @@ export default function ProfilePage() {
   const [service, setService] = useState<GuideService>({ kind: "FULL_DAY" });
   const [gender, setGender] = useState<GenderPreference>("any");
   const multi = legs.length > 1;
+  // the cities' dates always follow the trip's: see chainLegs (only the departure days in between are picked)
+  const chained = chainLegs(legs, p.start_date, p.end_date);
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
   const touched = useRef(false);
@@ -68,7 +70,7 @@ export default function ProfilePage() {
   const setLeg = (i: number, changes: Partial<TripLeg>) => {
     touched.current = true;
     setErr("");
-    setLegs((prev) => prev.map((leg, n) => (n === i ? { ...leg, ...changes } : leg)));
+    setLegs((prev) => chainLegs(prev, p.start_date, p.end_date).map((leg, n) => (n === i ? { ...leg, ...changes } : leg)));
   };
   /** Adds the city typed into the search box, matching its English or Korean name. */
   const addCity = () => {
@@ -83,10 +85,10 @@ export default function ProfilePage() {
     setErr("");
     setCityText("");
     setAdding(false);
-    // going from one city to two: the first city takes over the trip's dates as a starting point
+    // the city that was last no longer ends the trip: clear its departure so the days left are shared evenly
     setLegs((prev) => [
-      ...(prev.length === 1 ? [{ ...prev[0], start_date: p.start_date, end_date: "" }] : prev),
-      { region: city.id, start_date: "", end_date: prev.length === 1 ? p.end_date : "" },
+      ...chainLegs(prev, p.start_date, p.end_date).map((leg, n) => (n === prev.length - 1 ? { ...leg, end_date: "" } : leg)),
+      { region: city.id, start_date: "", end_date: "" },
     ]);
   };
 
@@ -94,8 +96,8 @@ export default function ProfilePage() {
     if (step === 0) {
       if (!p.start_date || !p.end_date) return setErr(t("err.noDates"));
       if (p.end_date < p.start_date) return setErr(t("err.dates"));
-      const bad = multi ? checkLegs(legs, p.start_date, p.end_date) : null;
-      if (bad) return setErr(t(`multi.err.${bad[1]}`, { city: t(`region.${legs[bad[0]].region}`), prev: bad[0] ? t(`region.${legs[bad[0] - 1].region}`) : "" }));
+      const bad = multi ? checkLegs(chained, p.start_date, p.end_date) : null;
+      if (bad) return setErr(t(`multi.err.${bad[1]}`, { city: t(`region.${chained[bad[0]].region}`), prev: bad[0] ? t(`region.${chained[bad[0] - 1].region}`) : "" }));
       const long = stays().find((leg) => stayDays(leg) > team.MAX_SEGMENT_DAYS);
       if (long) return setErr(t("multi.err.tooLong", { city: t(`region.${long.region}`), max: team.MAX_SEGMENT_DAYS }));
       if (service.kind === "MICRO") {
@@ -110,7 +112,7 @@ export default function ProfilePage() {
     setStep(step + 1);
   };
   /** The cities with their dates; one city simply takes the trip's dates. */
-  const stays = (): TripLeg[] => (multi ? legs : [{ ...legs[0], start_date: p.start_date, end_date: p.end_date }]);
+  const stays = (): TripLeg[] => (multi ? chained : [{ ...legs[0], start_date: p.start_date, end_date: p.end_date }]);
 
   /**
    * Team API: matching reads languages and mobility from the tourist profile, so that is saved first;
@@ -158,7 +160,7 @@ export default function ProfilePage() {
             <div className="field">
               <span id="cities-label">{t("multi.cities")}</span>
               <ol className={"legs" + (multi ? "" : " single")} aria-labelledby="cities-label">
-                {legs.map((leg, i) => (
+                {chained.map((leg, i) => (
                   <li key={i}>
                     <div className="leghead">
                       {multi && <span className="legno" aria-hidden="true">{i + 1}</span>}
@@ -173,28 +175,35 @@ export default function ProfilePage() {
                       {multi && stayDays(leg) > 0 && <span className="muted">{t("guide.days", { count: stayDays(leg) })}</span>}
                       {multi && (
                         <span className="legbtns">
-                          <button type="button" className="ghost iconbtn" disabled={i === 0} onClick={() => setLegs(moveLeg(legs, i, -1))}
+                          <button type="button" className="ghost iconbtn" disabled={i === 0} onClick={() => setLegs(moveCity(chained, i, -1))}
                             aria-label={t("multi.earlier", { city: t(`region.${leg.region}`) })} title={t("multi.earlier", { city: t(`region.${leg.region}`) })}>↑</button>
-                          <button type="button" className="ghost iconbtn" disabled={i === legs.length - 1} onClick={() => setLegs(moveLeg(legs, i, 1))}
+                          <button type="button" className="ghost iconbtn" disabled={i === legs.length - 1} onClick={() => setLegs(moveCity(chained, i, 1))}
                             aria-label={t("multi.later", { city: t(`region.${leg.region}`) })} title={t("multi.later", { city: t(`region.${leg.region}`) })}>↓</button>
-                          <button type="button" className="ghost iconbtn" onClick={() => { setErr(""); setLegs(legs.filter((_, n) => n !== i)); }}
+                          <button type="button" className="ghost iconbtn" onClick={() => { setErr(""); setLegs(chained.filter((_, n) => n !== i)); }}
                             aria-label={t("multi.remove", { city: t(`region.${leg.region}`) })} title={t("multi.remove", { city: t(`region.${leg.region}`) })}>×</button>
                         </span>
                       )}
                     </div>
                     {multi && (
                       <div className="row">
+                        {/* arrival = the trip's start or the day the previous city is left; the last departure = the trip's end */}
                         <label>{t("multi.arrive")}
-                          <input type="date" value={leg.start_date} min={p.start_date || inDays(0)} max={p.end_date || undefined} onChange={(e) => setLeg(i, { start_date: e.target.value })} />
+                          <input type="date" className="autodate" value={leg.start_date} readOnly aria-describedby="legs-auto" />
                         </label>
                         <label>{t("multi.leave")}
-                          <input type="date" value={leg.end_date} min={leg.start_date || p.start_date || inDays(0)} max={p.end_date || undefined} onChange={(e) => setLeg(i, { end_date: e.target.value })} />
+                          {i === chained.length - 1 ? (
+                            <input type="date" className="autodate" value={leg.end_date} readOnly aria-describedby="legs-auto" />
+                          ) : (
+                            <input type="date" value={leg.end_date} min={leg.start_date || p.start_date || inDays(0)} max={p.end_date || undefined}
+                              disabled={!p.start_date || !p.end_date} onChange={(e) => setLeg(i, { end_date: e.target.value })} />
+                          )}
                         </label>
                       </div>
                     )}
                   </li>
                 ))}
               </ol>
+              {multi && <p id="legs-auto" className="muted">{t("multi.hintMulti")}</p>}
               {legs.length < MAX_LEGS && !adding && (
                 <div><button type="button" className="textlink" onClick={() => setAdding(true)}>+ {t("multi.addAnother")}</button></div>
               )}
@@ -296,7 +305,7 @@ export default function ProfilePage() {
               <dt>{t("multi.cities")}</dt>
               <dd>
                 {multi
-                  ? <ol className="plain">{legs.map((leg) => <li key={leg.region}>{t(`region.${leg.region}`)}: {leg.start_date} → {leg.end_date} ({t("guide.days", { count: stayDays(leg) })})</li>)}</ol>
+                  ? <ol className="plain">{chained.map((leg) => <li key={leg.region}>{t(`region.${leg.region}`)}: {leg.start_date} → {leg.end_date} ({t("guide.days", { count: stayDays(leg) })})</li>)}</ol>
                   : t(`region.${legs[0].region}`)}
               </dd>
               <dt>{t("trip.start")}</dt><dd>{p.start_date} → {p.end_date}</dd>

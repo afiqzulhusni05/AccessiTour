@@ -121,7 +121,7 @@ const en = {
   multi: {
     cities: "Cities", cityN: "City {{n}}", addAnother: "Add another city", typeCity: "Type a city name", add: "Add city",
     hintOne: "Visiting more than one city? Add up to {{max}}; each gets its own dates, guide and itinerary.",
-    hintMulti: "Cities are visited in this order. Arriving on the day you leave the previous city is fine: that is your travel day.",
+    hintMulti: "Dates fill in by themselves: the first city starts on your start date, each next city starts on the day you leave the one before (your travel day), and the last city ends on your end date. Just pick when you leave each city.",
     arrive: "Arrive", leave: "Leave",
     earlier: "Move {{city}} earlier", later: "Move {{city}} later", remove: "Remove {{city}}",
     unknownCity: "We don't know that city. Pick one from the list as you type.",
@@ -582,7 +582,7 @@ const ko: typeof en = {
   multi: {
     cities: "도시", cityN: "{{n}}번째 도시", addAnother: "도시 추가", typeCity: "도시 이름 입력", add: "추가",
     hintOne: "여러 도시를 여행하시나요? 최대 {{max}}곳까지 추가할 수 있고, 도시마다 날짜·가이드·일정이 따로 있어요.",
-    hintMulti: "이 순서대로 방문해요. 이전 도시를 떠나는 날에 도착해도 괜찮아요. 그날이 이동일이에요.",
+    hintMulti: "날짜는 자동으로 채워져요. 첫 도시는 출발일에 시작하고, 다음 도시는 이전 도시를 떠나는 날(이동일)에 시작하며, 마지막 도시는 종료일에 끝나요. 각 도시를 떠나는 날만 고르세요.",
     arrive: "도착", leave: "출발",
     earlier: "{{city}} 앞으로 이동", later: "{{city}} 뒤로 이동", remove: "{{city}} 삭제",
     unknownCity: "알 수 없는 도시예요. 입력하면서 목록에서 골라 주세요.",
@@ -1026,7 +1026,7 @@ const ms: DeepPartial<typeof en> = {
   multi: {
     cities: "Bandar", cityN: "Bandar {{n}}", addAnother: "Tambah bandar lain", typeCity: "Taip nama bandar", add: "Tambah bandar",
     hintOne: "Melawat lebih daripada satu bandar? Tambah sehingga {{max}}; setiap satu ada tarikh, pemandu dan jadual perjalanan sendiri.",
-    hintMulti: "Bandar dilawati mengikut susunan ini. Tiba pada hari anda meninggalkan bandar sebelumnya tidak mengapa: itulah hari perjalanan anda.",
+    hintMulti: "Tarikh diisi sendiri: bandar pertama bermula pada tarikh mula anda, setiap bandar seterusnya bermula pada hari anda meninggalkan bandar sebelumnya (hari perjalanan), dan bandar terakhir berakhir pada tarikh tamat anda. Pilih sahaja bila anda meninggalkan setiap bandar.",
     arrive: "Tiba", leave: "Bertolak",
     earlier: "Alihkan {{city}} lebih awal", later: "Alihkan {{city}} lebih lewat", remove: "Buang {{city}}",
     unknownCity: "Kami tidak kenal bandar itu. Pilih daripada senarai semasa menaip.",
