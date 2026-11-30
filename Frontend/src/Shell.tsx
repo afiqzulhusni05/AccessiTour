@@ -55,7 +55,8 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         <nav aria-label={t("nav.main")}>
           {MENU[user.role].map(([to, label, icon, end]) => (
             // the phone's bottom bar is narrow: it shows a short label (nav.short.*) where there is one
-            <NavLink key={to} to={to} end={end} aria-label={t(label)}>
+            // on a phone, "My profile" is left out of the tab bar: the photo button at the top right opens it
+            <NavLink key={to} to={to} end={end} aria-label={t(label)} className={to === "/profile" ? "notabbar" : undefined}>
               <Icon name={icon} /><span className="navlong">{t(label)}</span>
               <span className="navshort" aria-hidden="true">{t(`nav.short.${label.slice(4)}`, { defaultValue: t(label) })}</span>
             </NavLink>
