@@ -13,6 +13,7 @@ const ICONS = {
   users: "M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM22 19v-1a4 4 0 0 0-3-3.9M16 3.1a3.5 3.5 0 0 1 0 6.8",
   user: "M20 20v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   calendar: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM16 3v4M8 3v4M4 10h16",
+  wallet: "M4 7a2 2 0 0 1 2-2h11v3M4 7v11a2 2 0 0 0 2 2h14V8H6a2 2 0 0 1-2-1zM16 14h1.5",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
 };
 
@@ -32,7 +33,8 @@ const MENU: Record<AccountRole, [string, string, keyof typeof ICONS, boolean][]>
   ],
   guide: [
     ["/", "nav.dashboard", "home", true], ["/bookings", "nav.requests", "calendar", false],
-    ["/trips", "nav.trips", "map", false], ["/availability", "nav.availability", "calendar", false], ["/profile", "nav.profile", "user", false],
+    ["/trips", "nav.trips", "map", false], ["/earnings", "nav.earnings", "wallet", false],
+    ["/availability", "nav.availability", "calendar", false], ["/profile", "nav.profile", "user", false],
   ],
   admin: [], // the team API has no admin accounts
 };
@@ -52,7 +54,11 @@ export default function Shell({ user, children }: { user: User; children: ReactN
         <Link to="/" className="brand">{t("app")}<small>{t(`nav.panel.${user.role}`)}</small></Link>
         <nav aria-label={t("nav.main")}>
           {MENU[user.role].map(([to, label, icon, end]) => (
-            <NavLink key={to} to={to} end={end}><Icon name={icon} />{t(label)}</NavLink>
+            // the phone's bottom bar is narrow: it shows a short label (nav.short.*) where there is one
+            <NavLink key={to} to={to} end={end} aria-label={t(label)}>
+              <Icon name={icon} /><span className="navlong">{t(label)}</span>
+              <span className="navshort" aria-hidden="true">{t(`nav.short.${label.slice(4)}`, { defaultValue: t(label) })}</span>
+            </NavLink>
           ))}
         </nav>
         <button type="button" className="logout" onClick={signOut}><Icon name="logout" />{t("auth.signOut")}</button>

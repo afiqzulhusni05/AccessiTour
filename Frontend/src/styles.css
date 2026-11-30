@@ -1171,3 +1171,10 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 @media (max-width: 30rem) { .earnchart { gap: .25rem; } .earnbar-track { height: 8rem; } .earnbar-value { font-size: .68rem; } }
 @media (prefers-reduced-motion: reduce) { .earnbar-tip { transition: none; } }
 .earnings .stat-value { white-space: nowrap; overflow-wrap: normal; font-size: clamp(.9rem, 4.2vw, 1.5rem); }
+
+/* Menu labels: full in the sidebar, short in the phone's bottom bar */
+.side .navshort { display: none; }
+@media (max-width: 52rem) { /* same width as the bottom tab bar */
+  .side .navlong { display: none; }
+  .side .navshort { display: inline; overflow-wrap: anywhere; }
+}

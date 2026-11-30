@@ -328,6 +328,8 @@ const en = {
     dashboard: "Dashboard", plan: "Plan a trip", trips: "My trips", admin: "Admin",
     bookings: "Bookings", requests: "Booking requests", preferences: "Preferences", profile: "My profile",
     users: "Users", guides: "Guides", itineraries: "Itineraries", main: "Main menu", availability: "Availability",
+    earnings: "Earnings",
+    short: { dashboard: "Home", requests: "Requests", trips: "Trips", availability: "Calendar", profile: "Profile", plan: "Plan", bookings: "Bookings" },
     panel: { tourist: "Tourist", guide: "Guide", admin: "Admin panel" },
   },
   booking: {
@@ -824,6 +826,8 @@ const ko: typeof en = {
     dashboard: "대시보드", plan: "여행 계획", trips: "내 여행", admin: "관리자",
     bookings: "예약", requests: "예약 요청", preferences: "선호 설정", profile: "내 프로필",
     users: "사용자", availability: "근무 가능 시간", guides: "가이드", itineraries: "일정", main: "주 메뉴",
+    earnings: "수입",
+    short: { dashboard: "홈", requests: "요청", trips: "여행", availability: "일정", profile: "프로필", plan: "계획", bookings: "예약" },
     panel: { tourist: "관광객", guide: "가이드", admin: "관리자 패널" },
   },
   booking: {
@@ -1300,6 +1304,8 @@ const ms: DeepPartial<typeof en> = {
     dashboard: "Papan pemuka", plan: "Rancang perjalanan", trips: "Perjalanan saya",
     bookings: "Tempahan", requests: "Permohonan tempahan", preferences: "Pilihan", profile: "Profil saya",
     main: "Menu utama", availability: "Waktu lapang",
+    earnings: "Pendapatan",
+    short: { dashboard: "Utama", requests: "Permintaan", trips: "Perjalanan", availability: "Kalendar", profile: "Profil", plan: "Rancang", bookings: "Tempahan" },
     panel: { tourist: "Pelancong", guide: "Pemandu" },
   },
   booking: {
