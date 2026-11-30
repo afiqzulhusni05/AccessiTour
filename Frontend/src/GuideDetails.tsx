@@ -38,9 +38,10 @@ function useDetails(ids: number[]) {
 function Modal({ label, wide, onClose, children }: { label: string; wide?: boolean; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    // No close() on cleanup: it fires a "close" event, and in StrictMode's mount-unmount-mount that would call
+    // onClose and shut the dialog the moment it opened. Removing the element takes it off the screen anyway.
     const d = ref.current!;
-    d.showModal();
-    return () => d.close();
+    if (!d.open) d.showModal();
   }, []);
   return (
     <dialog ref={ref} className={"guide-dialog" + (wide ? " wide" : "")} aria-label={label}
