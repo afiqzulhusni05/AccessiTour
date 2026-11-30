@@ -1252,6 +1252,7 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 
 .guide-gender { color: var(--ink); font-weight: 600; }
 
+
 /* ---- Assistant chat ---- */
 .assistant .chatlog { display: flex; flex-direction: column; gap: .75rem; margin: 1rem 0; }
 .assistant .examples { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -1286,3 +1287,7 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
   /* on the assistant screen the SOS button moves up, above the message box */
   body:has(.assistant) .sos-fab { bottom: calc(11.75rem + env(safe-area-inset-bottom)); }
 }
+
+/* trip page: Edit trip and Delete trip side by side, at the right of the dates */
+.headbtns { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end; }
+
