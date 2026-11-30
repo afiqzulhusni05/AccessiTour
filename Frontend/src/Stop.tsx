@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import NearestToilet from "./NearestToilet";
 import { StopNav } from "./StopNav";
@@ -102,9 +102,10 @@ export function StopForm({ initial, days, submitLabel, busy, onSubmit, onCancel,
 
 const PROGRESS_MARK: Record<Progress, string> = { upcoming: "○", on_the_way: "→", visited: "✓", skipped: "×" };
 
-export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGuide, canComment, busy, onSave, onDelete, onCheck, onComment, onProgress }: {
+export function Stop({ item, next, near, accessNeeds, days, editable, isGuide, canComment, busy, onSave, onDelete, onCheck, onComment, onProgress, onDragStart }: {
   item: ItineraryItem;
-  prev?: ItineraryItem; // the stop before this one on the same day, for "directions from the previous stop"
+  /** Pressing the ⠿ handle starts dragging this stop to another time slot (see ItineraryView). */
+  onDragStart?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   next?: ItineraryItem; // the stop after this one on the same day, to notice an overlap
   near: string; // the trip's city, to narrow a search by name
   accessNeeds: boolean; // the traveller has a mobility need: offer the nearest accessible toilet
@@ -127,6 +128,10 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
   const [open, setOpen] = useState(false);
   const dur = useDuration();
   const late = overlapsNext(item, next);
+  // opened by the tourist or guide, the status picker shows the state, so no separate status tag then
+  const showPicker = open && editing === null && canComment;
+  // a visited stop is history: it can't be edited or moved (setting its status back unlocks it)
+  const locked = item.progress === "visited";
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -138,6 +143,12 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
       <div className="when">
         <time>{item.start_time}</time>
         {item.duration_min > 0 && <small>{dur(item.duration_min)}</small>}
+        {onDragStart && editable && !locked && (
+          <button
+            type="button" className="draghandle" disabled={busy} onPointerDown={onDragStart}
+            aria-label={t("collab.move", { place: item.place_name })} title={t("collab.move", { place: item.place_name })}
+          ><span aria-hidden="true">⠿</span></button>
+        )}
       </div>
       <div>
         {/* Closed, a stop is just its name and description. Opening it shows progress, map links, editing and comments. */}
@@ -145,9 +156,9 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
           <strong className="place">{item.place_name}</strong>
           {item.activity && <span className="what">{item.activity}</span>}
           {late && <span className="warn">{t("sched.overlap", { time: next!.start_time })}</span>}
-          {(item.progress !== "upcoming" || item.comments.length > 0) && (
+          {((item.progress !== "upcoming" && !showPicker) || item.comments.length > 0) && (
             <span className="badges">
-              {item.progress !== "upcoming" && (
+              {item.progress !== "upcoming" && !showPicker && (
                 <span className="prog"><span aria-hidden="true">{PROGRESS_MARK[item.progress]}</span> {t(`progress.state.${item.progress}`)}</span>
               )}
               {item.comments.length > 0 && <span>{t("collab.commentCount", { count: item.comments.length })}</span>}
@@ -156,8 +167,8 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
         </button>
         {open && (<>
         <div className="badges">
-          {/* the mark and the words carry the state; colour only repeats it */}
-          <span className="prog"><span aria-hidden="true">{PROGRESS_MARK[item.progress]}</span> {t(`progress.state.${item.progress}`)}</span>
+          {/* the mark and the words carry the state; colour only repeats it. With the status picker open, it says the state already. */}
+          {!showPicker && <span className="prog"><span aria-hidden="true">{PROGRESS_MARK[item.progress]}</span> {t(`progress.state.${item.progress}`)}</span>}
           {item.meal && <span className="meal">{t(`meal.${item.meal}`)}</span>}
           {item.transport && <span>{t(`go.modes.${item.transport}`)}</span>}
           <span>
@@ -169,7 +180,7 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
           {item.lat === null && <span>{t("map.unplaced")}</span>}
         </div>
 
-        {editing === null && canComment && (
+        {showPicker && (
           <label className="statuspick">{t("progress.status")}
             <select value={item.progress} disabled={busy} onChange={(e) => onProgress(e.target.value as Progress)}>
               {STATES.map((p) => <option key={p} value={p}>{PROGRESS_MARK[p]} {t(`progress.state.${p}`)}</option>)}
@@ -180,8 +191,6 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
         {editing === null && (
           <StopNav
             place={{ name: item.place_name, lat: item.lat, lng: item.lng }} near={near}
-            prev={prev && { name: prev.place_name, lat: prev.lat, lng: prev.lng }}
-            mode={item.transport || undefined}
           />
         )}
         {editing === null && accessNeeds && item.lat !== null && item.lng !== null && (
@@ -196,8 +205,10 @@ export function Stop({ item, prev, next, near, accessNeeds, days, editable, isGu
           />
         ) : editable && (
           <div className="rowbtns">
-            <button type="button" className="ghost small" onClick={() => setEditing(item.version)} aria-label={`${t("collab.edit")}: ${item.place_name}`}>{t("collab.edit")}</button>
-            <button type="button" className="ghost small" disabled={busy} onClick={onDelete} aria-label={`${t("collab.remove")}: ${item.place_name}`}>{t("collab.remove")}</button>
+            {locked ? <p className="muted small-note">{t("collab.locked")}</p> : (<>
+              <button type="button" className="ghost small" onClick={() => setEditing(item.version)} aria-label={`${t("collab.edit")}: ${item.place_name}`}>{t("collab.edit")}</button>
+              <button type="button" className="ghost small" disabled={busy} onClick={onDelete} aria-label={`${t("collab.remove")}: ${item.place_name}`}>{t("collab.remove")}</button>
+            </>)}
             {isGuide && item.needs_accessibility_check && (
               <button type="button" className="primary small" disabled={busy} onClick={onCheck} aria-label={`${t("collab.markChecked")}: ${item.place_name}`}>{t("collab.markChecked")}</button>
             )}

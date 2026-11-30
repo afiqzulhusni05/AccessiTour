@@ -145,6 +145,7 @@ export interface User {
   display_name: string;
   role: AccountRole;
   guide_id: number | null; // for guides: their profile in the guide list
+  photo_url?: string | null; // profile photo path in the team API; null = none
 }
 
 export interface Session {
@@ -217,6 +218,8 @@ export interface Booking {
   guide_id: number;
   guide_name: string;
   guide_name_ko: string;
+  guide_photo?: string | null; // the guide's profile photo, when they have one
+  owner_photo?: string | null; // the tourist's, shown to their guide
   trip: TouristProfile;
   score: number | null; // match score when the request was sent, 0..1; null for team-API bookings
   created_at: string;
@@ -224,6 +227,7 @@ export interface Booking {
   /** Set for a booking made in the team API: the trip segment it is for, and the guide's quoted fee. */
   team?: {
     trip_id: number; segment_id: number; total_price: number;
+    start_date: string; end_date: string; // the days this booking covers (can be part of the segment)
     status: string; // the team API's own status (REQUESTED … CONFIRMED, COMPLETED), finer than `status`
     hours: string | null; // "10:00–14:00" for a short session
     paid_at: string | null; // when the tourist paid (demo payment)

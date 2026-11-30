@@ -820,3 +820,203 @@ input[type="date"], input[type="time"] { min-width: 0; max-width: 100%; display:
 .pill { background: #f4f0e9; }
 .notice.check { border-color: var(--sand); background: #f7f3ec; }
 .steps li.on { border-color: var(--harbor); } .steps li.done { border-color: var(--tactile); }
+
+/* ---------- Move a stop by dragging it to a time slot ---------- */
+.movehint { font-size: .85rem; margin: .25rem 0 0; }
+.draghandle {
+  margin-top: .2rem; width: 36px; min-height: 36px; padding: 0; justify-content: center;
+  background: transparent; border: 1.5px dashed var(--mist); border-radius: 8px; color: var(--muted);
+  font-size: 1.15rem; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.draghandle:hover, .draghandle:focus-visible { border-color: var(--harbor); color: var(--harbor); background: var(--tactile); }
+.draghandle:active { cursor: grabbing; }
+@media (max-width: 30rem) {
+  .stops .when { grid-auto-flow: column; justify-content: start; align-items: center; gap: .5rem; }
+  .stops .when .draghandle { margin: 0; width: 40px; min-height: 32px; }
+}
+.slotgrid { list-style: none; margin: .5rem 0 0; padding: 0; border: 1px solid var(--mist); border-radius: 12px; overflow: hidden; background: #fff; }
+.slotgrid > li { display: grid; grid-template-columns: 3.5rem 1fr; align-items: center; gap: .5rem; min-height: 38px; padding: .2rem .6rem; border-top: 1px solid #f0f0f0; }
+.slotgrid > li:first-child { border-top: 0; }
+.slotgrid > li > time { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.slotgrid > li > div { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+.slotgrid > li.over { background: var(--tactile); box-shadow: inset 4px 0 0 var(--harbor); }
+.slotgrid > li.over > time { color: var(--harbor); font-weight: 700; }
+.slotstop { font-size: .82rem; padding: .15rem .55rem; border-radius: 999px; background: #f2f2f2; border: 1px solid var(--mist); overflow-wrap: anywhere; }
+.slotstop.from { opacity: .4; border-style: dashed; }
+.slotstop.to { background: var(--harbor); border-color: var(--harbor); color: #fff; font-weight: 600; }
+.dragghost {
+  position: fixed; z-index: 1000; pointer-events: none; transform: translate(14px, -50%);
+  display: grid; gap: .1rem; max-width: 14rem; padding: .45rem .75rem; border-radius: 10px;
+  background: var(--harbor); color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+}
+.dragghost small { opacity: .85; }
+body:has(.dragghost) { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.mapslot { min-height: 22rem; } /* holds the place while the map code loads */
+
+/* ---------- Guide faces: photo, or a tinted initial until the guide uploads one ---------- */
+.gavatar { flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; font-weight: 700; color: #fff; background: var(--harbor); line-height: 1; }
+.gavatar.sm { width: 2rem; height: 2rem; font-size: .95rem; }
+.gavatar.md { width: 2.75rem; height: 2.75rem; font-size: 1.2rem; }
+.gavatar.lg { width: 3.5rem; height: 3.5rem; font-size: 1.5rem; }
+.gavatar.dark { background: var(--crimson-dark); }
+.gavatar.rose { background: var(--tactile); color: var(--crimson-dark); }
+.gavatar.sand { background: var(--sand); color: var(--ink); }
+img.gavatar { background: var(--mist); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--mist); }
+.whohead { display: flex; align-items: center; gap: .85rem; margin-bottom: .35rem; }
+.whohead p { margin: .15rem 0 0; }
+.bookings .row1 { align-items: center; }
+.bookings .row1 h3 { flex: 1; min-width: 0; }
+
+/* The name and initial in the top bar open My profile */
+a.whoami { text-decoration: none; border-radius: 999px; padding: .2rem .5rem .2rem .2rem; min-height: 44px; }
+a.whoami:hover { background: var(--tactile); }
+a.whoami:hover .gavatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--harbor); }
+a.whoami:focus-visible { outline: 3px solid var(--harbor); outline-offset: 2px; }
+@media (max-width: 52rem) { a.whoami { padding: .2rem; } }
+.gavatar.xl { width: 4.5rem; height: 4.5rem; font-size: 1.9rem; }
+.topbar .gavatar.sm { width: 2rem; height: 2rem; }
+.phead-photo { position: relative; flex: none; align-self: flex-start; }
+.phead-cam {
+  position: absolute; right: -4px; bottom: -4px; width: 32px; height: 32px; min-height: 32px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--harbor);
+  border: 2px solid var(--harbor); box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+.phead-cam svg { width: 16px; height: 16px; }
+.phead-cam:hover { background: var(--tactile); }
+.phead-photoacts { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .35rem 0 0; }
+.phead-photoacts .textlink { font-size: .9rem; }
+.phead-hint { font-size: .85rem; margin: .25rem 0 0; }
+.guides-split { margin: 1.5rem 0 .6rem; padding-top: 1rem; border-top: 1px dashed var(--mist); font-size: 1rem; color: var(--muted); }
+
+/* A guide's free days for one stay, opened from "Which days?" on a match card */
+.guidecal { margin-top: .6rem; padding: .75rem; background: #fff; border: 1px solid var(--mist); border-radius: 12px; position: relative; z-index: 1; }
+.guidecal .calhead h4 { margin: 0; font-size: 1rem; }
+.guidecal .calday { min-height: 2.9rem; }
+.guidecal .calday.trip { border-color: var(--ink); }
+.guidecal .calday.outside { opacity: .45; }
+.guidecal .callegend { font-size: .8rem; }
+.guidecal > p { margin: .6rem 0 0; font-size: .9rem; }
+.dot.trip { background: #fff; border: 2px solid var(--ink); }
+.phead { position: relative; }
+.phead-editbtn { position: absolute; top: .6rem; right: .6rem; color: var(--harbor); }
+.phead-editbtn:hover { background: var(--tactile); }
+.phead > div:nth-child(2) { padding-right: 2.5rem; }
+
+/* One Save / Cancel for the whole profile while editing, kept in view */
+.editbar { position: sticky; bottom: 0; z-index: 5; margin-top: 1rem; padding: .75rem 1rem; background: #fff; border: 2px solid var(--tactile); border-radius: 14px; box-shadow: 0 -4px 14px rgba(33, 37, 41, .12); }
+.editbar p { margin: 0 0 .5rem; }
+@media (max-width: 52rem) { .editbar { bottom: calc(4.75rem + env(safe-area-inset-bottom)); margin-right: 4.5rem; } }
+.profile > .pcard-msg { margin: .5rem 0 0; }
+
+/* Buttons under each stop: small pills sized to their text (26px tall: just above WCAG's 24px tap-target minimum; don't go lower) */
+.stops .small, .stops a.btn.small { min-height: 26px; padding: 0 .55rem; font-size: .74rem; border-width: 1.5px; line-height: 1.2; }
+.stops .rowbtns > button, .stops .rowbtns > a, .stops .stopnav li { flex: 0 0 auto; }
+.stops .stopnav a.btn { width: auto; }
+.stops .commentform input { min-height: 26px; height: 26px; padding: 0 .55rem; font-size: .78rem; border-width: 1.5px; }
+.stops .statuspick { font-size: .78rem; }
+.stops .statuspick select { min-height: 26px; height: 26px; padding: 0 1.5rem 0 .45rem; font-size: .78rem; border-width: 1.5px; }
+.stops .stopform .small { min-height: 40px; font-size: .9rem; } /* the edit form keeps larger buttons */
+/* Suggestion cards: ⠿ handle | name and kind | + Add; on phones the button goes under the name */
+.recs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .4rem .75rem; }
+.recs li > div { min-width: 0; }
+.recs .draghandle { margin: 0; }
+@media (max-width: 30rem) {
+  .recs li { grid-template-columns: auto minmax(0, 1fr); }
+  .recs li > .ghost { grid-column: 2; justify-self: start; }
+}
+
+/* Mix of guides for a long stay (CoveragePlanner): each leg reads like one flight of a transit trip */
+.connecting .legs { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.6rem; }
+.connecting .leg { border-left: 3px solid #1f5fa8; padding-left: 0.7rem; }
+.connecting .leg p { margin: 0.1rem 0; }
+.connecting .leg .whohead { align-items: center; gap: 0.6rem; }
+.connecting .leg select { max-width: 100%; }
+
+/* Guide profile and side-by-side comparison (GuideDetails.tsx), opened from the match list */
+.avatarbtn, .namebtn { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.avatarbtn { border-radius: 50%; }
+.namebtn { color: var(--harbor); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.namebtn:hover, .avatarbtn:hover { background: none; }
+.namebtn:hover { text-decoration-thickness: 2px; }
+.gd-check { display: inline-flex; align-items: center; gap: .4rem; font-size: .88rem; cursor: pointer; min-height: 32px; }
+.gd-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--harbor); }
+.gd-check:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+
+.guide-dialog { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 2px solid var(--harbor); border-radius: 12px; padding: 1.25rem; color: var(--ink); background: #fff; }
+.guide-dialog.wide { width: min(60rem, calc(100vw - 2rem)); }
+.guide-dialog::backdrop { background: rgba(33, 37, 41, .55); }
+.guide-dialog h3 { margin: 1.1rem 0 .4rem; font-size: 1rem; }
+.gd-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+.gd-head h2 { margin: 0; overflow-wrap: anywhere; }
+.gd-score { margin: .3rem 0 0; }
+.gd-close { align-self: start; }
+.gd-about { white-space: pre-line; margin: 0; }
+.gd-facts > li { grid-template-columns: minmax(7rem, 11rem) 1fr; padding: .55rem 0; }
+.gd-facts .tags { margin: 0; }
+.gd-foot { position: sticky; bottom: -1.25rem; display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap;
+  margin: 1rem -1.25rem -1.25rem; padding: .75rem 1.25rem; background: #fff; border-top: 1px solid var(--mist); }
+.gd-titlebar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+.gd-titlebar h2 { margin: 0; }
+
+.gc-scroll { overflow-x: auto; }
+.gc-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .9rem; }
+.gc-table .gc-labelcol { width: 10rem; }
+.gc-table th, .gc-table td { padding: .6rem .7rem; border-top: 1px solid var(--mist); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.gc-table thead th { border-top: 0; padding-bottom: .8rem; }
+.gc-who { display: flex; align-items: flex-start; gap: .6rem; }
+.gc-who > div { display: grid; justify-items: start; gap: .3rem; min-width: 0; }
+.gc-who .sampletag { margin-left: 0; }
+.gc-name { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+.gc-table tbody th { color: var(--muted); font-weight: 600; position: sticky; left: 0; background: #fff; }
+.gc-table small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.35; margin-top: .15rem; }
+.gc-best { display: inline-block; margin-left: .4rem; padding: 0 .4rem; border-radius: 4px; background: var(--harbor); color: #fff; font-size: .72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.gc-yes { color: #1e6b34; }
+.gc-no { color: var(--danger); }
+.gc-weak { color: var(--muted); }
+.gc-factor { display: flex; gap: .4rem; align-items: baseline; }
+.gc-factor > span:first-child { font-weight: 700; }
+.gc-reason { color: var(--ink); font-size: .85rem; line-height: 1.35; }
+.gc-weak .gc-reason { color: var(--muted); }
+.gc-actions td { border-top: 2px solid var(--mist); }
+.gc-actions button { display: block; margin: 0 0 .4rem; }
+
+.comparebar { position: sticky; bottom: 1rem; z-index: 5; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  margin: 1rem 0; padding: .65rem .9rem; background: #fff; border: 2px solid var(--harbor); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.comparebar > span { flex: 1 1 12rem; font-weight: 600; }
+.comparebar small { font-weight: 400; color: var(--muted); }
+@media (max-width: 600px) {
+  .guide-dialog { padding: 1rem; }
+  .gd-foot { bottom: -1rem; margin: 1rem -1rem -1rem; padding: .75rem 1rem; }
+  .gd-head { gap: .7rem; }
+  .gd-head .gavatar.xl { width: 3.25rem; height: 3.25rem; font-size: 1.4rem; }
+  .gd-facts > li { grid-template-columns: 1fr; gap: .3rem; }
+  .gc-table { font-size: .84rem; }
+  .gc-table th, .gc-table td { padding: .5rem .4rem; }
+  .gc-table .gc-labelcol { width: 5rem; }
+  .gc-table tbody th { hyphens: auto; }
+  .gc-who { flex-direction: column; gap: .35rem; }
+  .gc-table.n3 { min-width: 26rem; } /* three guides: scroll sideways, labels stay put */
+}
+
+/* "One guide" / "Mix of guides" switch above the guide list */
+.modeswitch { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin: .5rem 0 1rem; }
+.modeswitch button { display: grid; gap: .15rem; justify-items: start; text-align: left; padding: .6rem .85rem; min-height: 44px;
+  border: 2px solid var(--mist); border-radius: 10px; background: #fff; color: var(--ink); font-weight: 400; }
+.modeswitch button:hover { border-color: var(--harbor); background: #fff; }
+.modeswitch button[aria-pressed="true"] { border-color: var(--harbor); background: var(--tactile); }
+.modeswitch strong { font-size: 1rem; }
+.modeswitch small { color: var(--muted); font-size: .82rem; }
+.modeswitch button[aria-pressed="true"] small { color: var(--ink); }
+
+/* Trip form: dates filled in from the trip's dates (arrival, and the last city's departure) */
+input.autodate { background: var(--paper); border-style: dashed; color: var(--ink); cursor: default; }
+
+/* Trip form: reorder cities by dragging the handle */
+.leghead .draghandle { margin-top: 0; }
+.legs.sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.legs.sorting > li { transition: border-color .1s; }
+.legs > li.legdrag { border-color: var(--harbor); border-style: dashed; background: var(--tactile); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+
+/* Profile header: the name becomes a text box while editing */
+.phead-name { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; max-width: 22rem; }
+.phead-name input { font-size: 1.1rem; font-weight: 700; }

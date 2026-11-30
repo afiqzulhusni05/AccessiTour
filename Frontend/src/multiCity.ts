@@ -13,7 +13,7 @@ export function stayDays(leg: Pick<TripLeg, "start_date" | "end_date">): number 
 export type LegError = "noDates" | "reversed" | "beforePrevious" | "outsideTrip";
 /**
  * The first problem with the cities' dates, as [which city, what is wrong], or null when they work.
- * Arriving on the day you leave the previous city is fine: that is the travel day.
+ * Cities can't share a day: the team API refuses overlapping full-day segments, so the next city starts the day after.
  */
 export function checkLegs(legs: TripLeg[], tripStart: string, tripEnd: string): [number, LegError] | null {
   for (let i = 0; i < legs.length; i++) {
@@ -21,9 +21,48 @@ export function checkLegs(legs: TripLeg[], tripStart: string, tripEnd: string): 
     if (!leg.start_date || !leg.end_date) return [i, "noDates"];
     if (leg.end_date < leg.start_date) return [i, "reversed"];
     if (leg.start_date < tripStart || leg.end_date > tripEnd) return [i, "outsideTrip"];
-    if (i > 0 && leg.start_date < legs[i - 1].end_date) return [i, "beforePrevious"];
+    if (i > 0 && leg.start_date <= legs[i - 1].end_date) return [i, "beforePrevious"];
   }
   return null;
+}
+
+const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00`); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv"); };
+const daysApart = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/**
+ * Fills in the cities' dates from the trip's: the first city starts on the trip's first day, the last city ends on
+ * its last day, and each city starts the day after the previous one ends (cities can't share a day: see checkLegs).
+ * Only the last days in between are the traveller's choice; one that is missing or leaves too few days for the cities
+ * after it gets an even share of the days left. Without both trip dates the cities' dates are left empty.
+ */
+export function chainLegs<T extends TripLeg>(legs: T[], tripStart: string, tripEnd: string): T[] {
+  if (!tripStart || !tripEnd || tripEnd < tripStart) return legs.map((l) => ({ ...l, start_date: "", end_date: "" }));
+  let from = tripStart;
+  return legs.map((leg, i) => {
+    const after = legs.length - i - 1; // cities still to come, each needing at least one day
+    const latest = addDays(tripEnd, -after);
+    let to = after === 0 ? tripEnd : leg.end_date;
+    if (!to || to < from || to > latest) {
+      const left = daysApart(from, tripEnd) + 1;
+      to = addDays(from, Math.max(1, Math.round(left / (after + 1))) - 1);
+      if (to > latest) to = latest < from ? from : latest;
+    }
+    const out = { ...leg, start_date: from, end_date: to };
+    from = addDays(to, 1);
+    return out;
+  });
+}
+
+/** Fewest trip days for this many cities (one day each, no shared days). */
+export const minTripDays = (cities: number) => cities;
+
+/** Moves the city at `from` to place `to` in the trip; the date slots stay where they are, so the dates stay in order. */
+export function moveCity<T extends TripLeg>(legs: T[], from: number, to: number): T[] {
+  if (from === to || to < 0 || to >= legs.length) return legs;
+  const moved = [...legs];
+  const [city] = moved.splice(from, 1);
+  moved.splice(to, 0, city);
+  return moved.map((leg, i) => ({ ...leg, start_date: legs[i].start_date, end_date: legs[i].end_date }));
 }
 
 /** Moves the city at `from` one place up (-1) or down (+1). Out-of-range moves return the list unchanged. */

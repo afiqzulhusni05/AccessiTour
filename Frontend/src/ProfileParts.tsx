@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ApiError, removeMyPhoto, setMyName, setMyPhoto } from "./api";
 import { useAuth } from "./AuthContext";
+import Avatar from "./Avatar";
 import type { User } from "./types";
 
 // Simple line icons for the profile rows (24×24, drawn with the text colour)
@@ -18,6 +20,8 @@ const ICONS = {
   key: "M15 7a4 4 0 1 1-3.9 4.9L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 1 15 7z",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   chevron: "M9 6l6 6-6 6",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  pencil: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
 };
 export type IconName = keyof typeof ICONS;
 
@@ -29,18 +33,111 @@ export function Icon({ name }: { name: IconName }) {
   );
 }
 
-/** Top of the profile: a large initial, the name, email and account type. */
-export function ProfileHeader({ user, badge }: { user: User; badge?: ReactNode }) {
+/** A photo change waiting for "Save": a newly picked file, or removing the current photo. */
+export type PhotoChange = { file: File; preview: string } | "remove" | null;
+
+/**
+ * Top of the profile: the photo (or initial), name, email and account type, and the page's one "Edit profile"
+ * button. While editing, the photo can be added, changed or removed; nothing is sent until the page saves.
+ */
+export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto, name, onName }: {
+  user: User; badge?: ReactNode;
+  editing: boolean; onEdit: () => void;
+  photo: PhotoChange; onPhoto: (p: PhotoChange) => void;
+  name: string; onName: (name: string) => void; // the name being edited
+}) {
   const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const shown = photo === "remove" ? null : photo ? photo.preview : user.photo_url;
+  const has = Boolean(shown);
+  const pick = (files: FileList | null) => {
+    const file = files?.[0];
+    if (input.current) input.current.value = ""; // picking the same file again still counts
+    if (file) onPhoto({ file, preview: URL.createObjectURL(file) });
+  };
+
   return (
     <section className="phead">
-      <span className="phead-avatar" aria-hidden="true">{user.display_name.slice(0, 1).toUpperCase()}</span>
+      <div className="phead-photo">
+        <Avatar name={user.display_name} photo={shown} size="xl" tone="crimson" />
+        {editing && <button
+          type="button" className="phead-cam" onClick={() => input.current?.click()}
+          aria-label={t(has ? "pcard.photoChange" : "pcard.photoAdd")} title={t(has ? "pcard.photoChange" : "pcard.photoAdd")}
+        ><Icon name="camera" /></button>}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files)} />
+      </div>
       <div>
-        <h2>{user.display_name}</h2>
+        {editing ? (
+          <label className="phead-name">{t("pcard.name")}
+            <input type="text" value={name} onChange={(e) => onName(e.target.value)} maxLength={100} required autoComplete="name" />
+          </label>
+        ) : <h2>{user.display_name}</h2>}
         <p>{user.email}</p>
         <p className="phead-tags"><span className="pill">{t(`role.${user.role}`)}</span>{badge}</p>
+        {editing && (<>
+          <p className="phead-photoacts">
+            <button type="button" className="textlink" onClick={() => input.current?.click()}>{t(has ? "pcard.photoChange" : "pcard.photoAdd")}</button>
+            {has && <button type="button" className="textlink" onClick={() => onPhoto(user.photo_url ? "remove" : null)}>{t("pcard.photoRemove")}</button>}
+          </p>
+          {!has && <p className="muted phead-hint">{t(user.role === "guide" ? "pcard.photoHintGuide" : "pcard.photoHintTourist")}</p>}
+        </>)}
       </div>
+      {!editing && (
+        <button type="button" className="icon-btn phead-editbtn" onClick={onEdit} aria-label={t("pcard.editProfile")} title={t("pcard.editProfile")}>
+          <Icon name="pencil" />
+        </button>
+      )}
     </section>
+  );
+}
+
+/** Sends a held photo change; nothing when there is none. */
+export async function savePhotoChange(photo: PhotoChange) {
+  if (photo === "remove") await removeMyPhoto();
+  else if (photo) await setMyPhoto(photo.file);
+}
+
+/** A name as the team API stores it: trimmed, with single spaces. */
+export const tidyName = (name: string) => name.split(/\s+/).filter(Boolean).join(" ");
+
+/**
+ * Saves the account part of a profile edit: the name (when changed), then the photo. Both are tried; the result is
+ * what went wrong, to show the user ("" when all was saved), and whether anything about the account changed.
+ */
+export async function saveAccountChanges(t: (key: string, opts?: Record<string, unknown>) => string, user: User, name: string, photo: PhotoChange) {
+  const problems: string[] = [];
+  let changed = false;
+  // 404/405: this server doesn't have the endpoint yet (the backend change isn't deployed)
+  const missing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405);
+  const detail = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "");
+  if (tidyName(name) !== user.display_name) {
+    try {
+      await setMyName(tidyName(name));
+      changed = true;
+    } catch (e) {
+      problems.push(t("pcard.nameNotSaved", { why: missing(e) ? t("pcard.nameUnavailable") : detail(e) || t("pcard.nameFailed") }));
+    }
+  }
+  try {
+    await savePhotoChange(photo);
+    if (photo) changed = true;
+  } catch (e) {
+    problems.push(t("pcard.photoNotSaved", { why: missing(e) ? t("pcard.photoUnavailable") : detail(e) || t("pcard.photoFailed") }));
+  }
+  return { problem: problems.join(" "), changed };
+}
+
+/** The one Save / Cancel for an edited profile, kept in view at the bottom of the screen. */
+export function EditBar({ busy, msg, onCancel }: { busy: boolean; msg: { ok: boolean; text: string } | null; onCancel: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="editbar">
+      {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "muted" : "error"}>{msg.text}</p>}
+      <div className="rowbtns">
+        <button type="submit" className="primary" disabled={busy}>{busy ? t("pcard.saving") : t("pcard.saveProfile")}</button>
+        <button type="button" className="ghost" disabled={busy} onClick={onCancel}>{t("collab.cancel")}</button>
+      </div>
+    </div>
   );
 }
 

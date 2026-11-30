@@ -6,9 +6,10 @@ const TEAM = (import.meta.env.VITE_TEAM_API_URL ?? "https://accessitour-api.onre
 
 async function call<T>(method: string, path: string, token: string | null, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body) headers["Content-Type"] = "application/json";
+  const form = body instanceof FormData; // file uploads: the browser sets the multipart Content-Type itself
+  if (body && !form) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${TEAM}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const res = await fetch(`${TEAM}${path}`, { method, headers, body: form ? body : body ? JSON.stringify(body) : undefined });
   if (res.status === 204) return undefined as T; // deleted: no body
   if (!res.ok) {
     const body = await res.json().catch(() => null);
@@ -25,8 +26,27 @@ export const forgotPassword = (email: string) => call<{ ok: boolean }>("POST", "
 export const resetPassword = (token: string, newPassword: string) =>
   call<{ ok: boolean }>("POST", "/auth/reset-password", null, { token, new_password: newPassword });
 
-export interface TeamUser { id: number; email: string; full_name: string; role: "TOURIST" | "GUIDE"; created_at: string }
+export interface TeamUser {
+  id: number; email: string; full_name: string; role: "TOURIST" | "GUIDE"; created_at: string;
+  photo_url?: string | null; // e.g. "/users/3/photo?v=…", relative to the API root; null = no photo
+}
 export const me = (token: string) => call<TeamUser>("GET", "/users/me", token);
+/** Changes your own name (PATCH /users/me; not on the team API until feature/edit-name-backend is merged). */
+export const updateMe = (token: string, fullName: string) => call<TeamUser>("PATCH", "/users/me", token, { full_name: fullName });
+
+// ---------- profile photos
+export function uploadPhoto(token: string, photo: Blob) {
+  const form = new FormData();
+  form.append("file", photo, "photo.jpg");
+  return call<TeamUser>("PUT", "/users/me/photo", token, form);
+}
+export const deletePhoto = (token: string) => call<TeamUser>("DELETE", "/users/me/photo", token);
+/** A photo needs the sign-in token, so it's fetched here rather than by an <img src>. */
+export async function photoBlob(token: string, path: string): Promise<Blob> {
+  const res = await fetch(`${TEAM}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new ApiError(res.status);
+  return res.blob();
+}
 
 export const register = (email: string, password: string, fullName: string, role: "tourist" | "guide") =>
   call<unknown>("POST", "/auth/register", null, { email, password, full_name: fullName, role: role.toUpperCase() });
@@ -216,6 +236,7 @@ export interface TeamTrip { id: number; title: string | null; start_date: string
 export interface TeamGuideSummary {
   id: number;
   full_name: string;
+  photo_url?: string | null; // the guide's profile photo (see photoBlob); null = none
   gender: string;
   languages: string[];
   regions: string[];
@@ -252,7 +273,7 @@ export interface TeamBooking {
   total_price: number;
   paid_at?: string | null; // set by the demo payment
   guide: TeamGuideSummary;
-  tourist: { id: number; full_name: string; preferred_language: string; mobility_level: string };
+  tourist: { id: number; full_name: string; preferred_language: string; mobility_level: string; photo_url?: string | null };
   created_at: string;
 }
 
@@ -272,6 +293,19 @@ export interface TeamCoveragePlan { segment_id: number; single_guide: boolean; b
 
 export const coveragePlan = (token: string, segmentId: number) =>
   call<TeamCoveragePlan>("GET", `/trips/segments/${segmentId}/coverage-plan`, token);
+/** One guide for some days of a stay. */
+export interface TeamLegOption {
+  guide: TeamGuideSummary; start_date: string; end_date: string; days: number; total_score: number; price: number;
+}
+/** The suggested guide for those days, and others free on the same days. */
+export interface TeamConnectingLeg extends TeamLegOption { alternatives: TeamLegOption[] }
+export interface TeamConnectingPlan {
+  changes: number; legs: TeamConnectingLeg[];
+  uncovered_days: string[]; average_score: number; total_price: number;
+}
+/** Ways to share a long stay between guides when nobody is free on every day. */
+export const connectingOptions = (token: string, segmentId: number) =>
+  call<{ segment_id: number; options: TeamConnectingPlan[] }>("GET", `/trips/segments/${segmentId}/connecting-options`, token);
 export const createPartBooking = (token: string, segmentId: number, guideId: number, startDate: string, endDate: string) =>
   call<TeamBooking>("POST", "/bookings", token, { segment_id: segmentId, guide_id: guideId, start_date: startDate, end_date: endDate });
 export async function myBookings(token: string): Promise<TeamBooking[]> {
@@ -291,6 +325,28 @@ export const bookingAction = (token: string, id: number, action: "accept" | "dec
 
 export const MOBILITY_FROM_TEAM = MOBILITY_IN;
 export const toTeamMobility = (m: Mobility) => MOBILITY_OUT[m];
+
+// ---------- one guide's full public profile (any signed-in user may look)
+
+export interface TeamGuideDetail {
+  id: number;
+  full_name: string;
+  gender: "MALE" | "FEMALE";
+  description: string | null;
+  languages: string[];
+  regions: string[];
+  attributes: string[];
+  accessibility_experience: string[];
+  transport_options: string[];
+  max_group_size: number;
+  verified: boolean;
+  rating_average: number;
+  rating_count: number;
+  services: { service_type: string; daily_rate: number | null; hourly_rate: number | null; min_hours: number | null; max_hours: number | null }[];
+}
+export const guideDetail = (token: string, guideId: number) => call<TeamGuideDetail>("GET", `/guides/${guideId}`, token);
+/** The app's id for a team accessibility-experience value, for the `tag.*` labels. */
+export const accessTag = (a: string) => ACCESS_IN[a] ?? a.toLowerCase();
 
 // ---------- guide availability: the times a guide can be booked. Matching only offers guides who are free.
 

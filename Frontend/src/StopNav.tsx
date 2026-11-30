@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { directionsLink, hasCoords, showLink, type Place, type TravelMode } from "./mapLinks";
+import { directionsLink, hasCoords, showLink, type Place } from "./mapLinks";
 
 /** Above the stops: what the Kakao Map links do, and what map apps can't do for accessibility. */
 export function NavNote({ hasNeeds }: { hasNeeds: boolean }) {
@@ -13,19 +13,20 @@ export function NavNote({ hasNeeds }: { hasNeeds: boolean }) {
   );
 }
 
-/**
- * The Kakao Map links under one stop. Directions start from `prev`, the stop before it that day
- * (or from the person's own location for the first stop), and end at this stop.
- */
-export function StopNav({ place, prev, mode, near }: { place: Place; prev?: Place; mode?: TravelMode; near: string }) {
+/** The Kakao Map link under one stop: directions to it from wherever the person is right now (or a search by name). */
+export function StopNav({ place, near }: { place: Place; near: string }) {
   const { t } = useTranslation();
-  const route = directionsLink(place, prev, mode);
-  const show = showLink(place, near);
-  if (!route && !show) return null; // no position and no name: nothing honest to link to
-  const fromPrev = Boolean(prev && hasCoords(prev) && route);
+  // Every stop works the same: one link, with directions from the person's current location (Kakao Map fills
+  // it in), since during the trip they are rarely exactly at the previous stop. Kakao's directions page also
+  // shows the place on the map. Without a saved position: a search by name.
   const links: [string, string][] = [];
-  if (route) links.push([fromPrev ? t("go.fromPrev", { place: prev!.name }) : t("go.fromHere"), route]);
-  if (show) links.push([t(hasCoords(place) ? "go.show" : "go.search"), show]);
+  if (hasCoords(place)) {
+    links.push([t("go.fromHere"), directionsLink(place)!]);
+  } else {
+    const search = showLink(place, near);
+    if (search) links.push([t("go.search"), search]);
+  }
+  if (links.length === 0) return null; // no position and no name: nothing honest to link to
   return (
     <div className="stopnav">
       <ul aria-label={t("go.linksFor", { place: place.name })}>
