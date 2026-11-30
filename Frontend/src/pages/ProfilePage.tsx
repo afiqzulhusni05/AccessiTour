@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPreferences, teamToken } from "../api";
@@ -44,6 +44,46 @@ export default function ProfilePage() {
   const multi = legs.length > 1;
   // the cities' dates always follow the trip's: see chainLegs (only the departure days in between are picked)
   const chained = chainLegs(legs, p.start_date, p.end_date);
+  // dragging a city by its handle: `over` is the place it would drop into, shown live as the list reorders
+  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+  const legList = useRef<HTMLOListElement>(null);
+  const shown = drag ? moveCity(chained, drag.from, drag.over) : chained;
+
+  const startDrag = (i: number, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    // the places' positions when the drag starts; the city drops into the one under the pointer
+    const slots = [...(legList.current?.children ?? [])].map((li) => li.getBoundingClientRect());
+    const placeAt = (y: number) => { const n = slots.findIndex((r) => y < r.bottom); return n === -1 ? slots.length - 1 : n; };
+    let over = i;
+    setDrag({ from: i, over });
+    const move = (ev: PointerEvent) => { over = placeAt(ev.clientY); setDrag({ from: i, over }); };
+    const end = (drop: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", esc);
+      setDrag(null);
+      if (drop && over !== i) { setErr(""); setLegs(moveCity(chained, i, over)); }
+    };
+    const up = () => end(true);
+    const cancel = () => end(false);
+    const esc = (ev: globalThis.KeyboardEvent) => { if (ev.key === "Escape") end(false); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", esc);
+  };
+  /** Keyboard alternative to dragging: arrow up / down on the handle moves the city one place. */
+  const keyMove = (i: number, e: KeyboardEvent<HTMLButtonElement>) => {
+    const by = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (!by || i + by < 0 || i + by >= chained.length) return;
+    e.preventDefault();
+    setErr("");
+    setLegs(moveCity(chained, i, i + by));
+    // keep the keyboard on the city that moved
+    requestAnimationFrame(() => (legList.current?.children[i + by]?.querySelector(".draghandle") as HTMLElement | null)?.focus());
+  };
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
   const touched = useRef(false);
@@ -159,10 +199,14 @@ export default function ProfilePage() {
 
             <div className="field">
               <span id="cities-label">{t("multi.cities")}</span>
-              <ol className={"legs" + (multi ? "" : " single")} aria-labelledby="cities-label">
-                {chained.map((leg, i) => (
-                  <li key={i}>
+              <ol ref={legList} className={"legs" + (multi ? "" : " single") + (drag ? " sorting" : "")} aria-labelledby="cities-label">
+                {shown.map((leg, i) => (
+                  <li key={i} className={drag?.over === i ? "legdrag" : undefined}>
                     <div className="leghead">
+                      {multi && (
+                        <button type="button" className="draghandle" onPointerDown={(e) => startDrag(i, e)} onKeyDown={(e) => keyMove(i, e)}
+                          aria-label={t("multi.drag", { city: t(`region.${leg.region}`) })} title={t("multi.drag", { city: t(`region.${leg.region}`) })}>⠿</button>
+                      )}
                       {multi && <span className="legno" aria-hidden="true">{i + 1}</span>}
                       <select value={leg.region} aria-label={multi ? t("multi.cityN", { n: i + 1 }) : t("trip.region")} onChange={(e) => setLeg(i, { region: e.target.value })}>
                         {PROVINCES.filter((prov) => prov.cities.some((c) => cities.includes(c))).map((prov) => (
@@ -175,10 +219,6 @@ export default function ProfilePage() {
                       {multi && stayDays(leg) > 0 && <span className="muted">{t("guide.days", { count: stayDays(leg) })}</span>}
                       {multi && (
                         <span className="legbtns">
-                          <button type="button" className="ghost iconbtn" disabled={i === 0} onClick={() => setLegs(moveCity(chained, i, -1))}
-                            aria-label={t("multi.earlier", { city: t(`region.${leg.region}`) })} title={t("multi.earlier", { city: t(`region.${leg.region}`) })}>↑</button>
-                          <button type="button" className="ghost iconbtn" disabled={i === legs.length - 1} onClick={() => setLegs(moveCity(chained, i, 1))}
-                            aria-label={t("multi.later", { city: t(`region.${leg.region}`) })} title={t("multi.later", { city: t(`region.${leg.region}`) })}>↓</button>
                           <button type="button" className="ghost iconbtn" onClick={() => { setErr(""); setLegs(chained.filter((_, n) => n !== i)); }}
                             aria-label={t("multi.remove", { city: t(`region.${leg.region}`) })} title={t("multi.remove", { city: t(`region.${leg.region}`) })}>×</button>
                         </span>

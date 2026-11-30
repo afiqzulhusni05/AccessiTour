@@ -1008,3 +1008,9 @@ a.whoami:focus-visible { outline: 3px solid var(--harbor); outline-offset: 2px; 
 
 /* Trip form: dates filled in from the trip's dates (arrival, and the last city's departure) */
 input.autodate { background: var(--paper); border-style: dashed; color: var(--ink); cursor: default; }
+
+/* Trip form: reorder cities by dragging the handle */
+.leghead .draghandle { margin-top: 0; }
+.legs.sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.legs.sorting > li { transition: border-color .1s; }
+.legs > li.legdrag { border-color: var(--harbor); border-style: dashed; background: var(--tactile); box-shadow: 0 6px 16px rgba(0,0,0,.12); }

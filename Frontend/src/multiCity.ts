@@ -48,9 +48,12 @@ export function chainLegs<T extends TripLeg>(legs: T[], tripStart: string, tripE
   });
 }
 
-/** Moves a city earlier or later in the trip; the date slots stay where they are, so the dates stay in order. */
-export function moveCity<T extends TripLeg>(legs: T[], from: number, by: -1 | 1): T[] {
-  const moved = moveLeg(legs, from, by);
+/** Moves the city at `from` to place `to` in the trip; the date slots stay where they are, so the dates stay in order. */
+export function moveCity<T extends TripLeg>(legs: T[], from: number, to: number): T[] {
+  if (from === to || to < 0 || to >= legs.length) return legs;
+  const moved = [...legs];
+  const [city] = moved.splice(from, 1);
+  moved.splice(to, 0, city);
   return moved.map((leg, i) => ({ ...leg, start_date: legs[i].start_date, end_date: legs[i].end_date }));
 }
 

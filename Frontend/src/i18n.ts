@@ -123,7 +123,7 @@ const en = {
     hintOne: "Visiting more than one city? Add up to {{max}}; each gets its own dates, guide and itinerary.",
     hintMulti: "Dates fill in by themselves: the first city starts on your start date, each next city starts on the day you leave the one before (your travel day), and the last city ends on your end date. Just pick when you leave each city.",
     arrive: "Arrive", leave: "Leave",
-    earlier: "Move {{city}} earlier", later: "Move {{city}} later", remove: "Remove {{city}}",
+    drag: "Drag to change when you visit {{city}} (or use the arrow keys)", earlier: "Move {{city}} earlier", later: "Move {{city}} later", remove: "Remove {{city}}",
     unknownCity: "We don't know that city. Pick one from the list as you type.",
     duplicate: "{{city}} is already in this trip.", tooMany: "A trip can have up to {{max}} cities.",
     err: {
@@ -584,7 +584,7 @@ const ko: typeof en = {
     hintOne: "여러 도시를 여행하시나요? 최대 {{max}}곳까지 추가할 수 있고, 도시마다 날짜·가이드·일정이 따로 있어요.",
     hintMulti: "날짜는 자동으로 채워져요. 첫 도시는 출발일에 시작하고, 다음 도시는 이전 도시를 떠나는 날(이동일)에 시작하며, 마지막 도시는 종료일에 끝나요. 각 도시를 떠나는 날만 고르세요.",
     arrive: "도착", leave: "출발",
-    earlier: "{{city}} 앞으로 이동", later: "{{city}} 뒤로 이동", remove: "{{city}} 삭제",
+    drag: "끌어서 {{city}} 방문 순서 바꾸기 (화살표 키도 가능)", earlier: "{{city}} 앞으로 이동", later: "{{city}} 뒤로 이동", remove: "{{city}} 삭제",
     unknownCity: "알 수 없는 도시예요. 입력하면서 목록에서 골라 주세요.",
     duplicate: "{{city}}은(는) 이미 여행에 있어요.", tooMany: "도시는 최대 {{max}}곳까지 넣을 수 있어요.",
     err: {
@@ -1028,7 +1028,7 @@ const ms: DeepPartial<typeof en> = {
     hintOne: "Melawat lebih daripada satu bandar? Tambah sehingga {{max}}; setiap satu ada tarikh, pemandu dan jadual perjalanan sendiri.",
     hintMulti: "Tarikh diisi sendiri: bandar pertama bermula pada tarikh mula anda, setiap bandar seterusnya bermula pada hari anda meninggalkan bandar sebelumnya (hari perjalanan), dan bandar terakhir berakhir pada tarikh tamat anda. Pilih sahaja bila anda meninggalkan setiap bandar.",
     arrive: "Tiba", leave: "Bertolak",
-    earlier: "Alihkan {{city}} lebih awal", later: "Alihkan {{city}} lebih lewat", remove: "Buang {{city}}",
+    drag: "Seret untuk menukar bila anda melawat {{city}} (atau guna kekunci anak panah)", earlier: "Alihkan {{city}} lebih awal", later: "Alihkan {{city}} lebih lewat", remove: "Buang {{city}}",
     unknownCity: "Kami tidak kenal bandar itu. Pilih daripada senarai semasa menaip.",
     duplicate: "{{city}} sudah ada dalam perjalanan ini.", tooMany: "Satu perjalanan boleh ada sehingga {{max}} bandar.",
     err: {

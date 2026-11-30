@@ -47,6 +47,8 @@ describe("chainLegs", () => {
 describe("moveCity", () => {
   it("swaps the cities but keeps the dates in place", () => {
     expect(moveCity(trip, 0, 1).map((l) => [l.region, l.start_date])).toEqual([["busan", "2026-11-10"], ["seoul", "2026-11-12"], ["jeju", "2026-11-15"]]);
+    expect(moveCity(trip, 2, 0).map((l) => [l.region, l.end_date])).toEqual([["jeju", "2026-11-12"], ["seoul", "2026-11-14"], ["busan", "2026-11-17"]]);
+    expect(moveCity(trip, 0, 5)).toBe(trip);
   });
 });
 
