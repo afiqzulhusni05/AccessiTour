@@ -8,10 +8,11 @@ import { useAuth } from "../AuthContext";
 import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
+import { segmentCities } from "../multiCity";
 import { cityPhotoClass, nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
 const photoClass = cityPhotoClass;
-const regionOf = (trip: HomeTrip) => trip.segments[0]?.region.toLowerCase() ?? "";
+const regionOf = (trip: HomeTrip) => segmentCities(trip)[0] ?? "";
 const TASK_ICON: Record<Task["kind"], string> = { pay: "💳", review: "📝", chooseGuide: "🧭" };
 
 /**
@@ -34,7 +35,7 @@ export default function TouristHome() {
 
   const today = new Date().toLocaleDateString("sv"); // YYYY-MM-DD, local time
   const city = (id: string) => t(`region.${id.toLowerCase()}`);
-  const route = (trip: HomeTrip) => trip.segments.map((s) => city(s.region)).filter((c, i, all) => c !== all[i - 1]);
+  const route = (trip: HomeTrip) => segmentCities(trip).map(city).filter((c, i, all) => c !== all[i - 1]);
   const shortDate = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: user.display_name });

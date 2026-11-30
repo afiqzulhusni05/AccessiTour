@@ -1,6 +1,6 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { CITIES } from "./regions";
+import { AREAS, CITIES } from "./regions";
 
 const en = {
   skip: "Skip to content",
@@ -21,7 +21,7 @@ const en = {
   review: { title: "Check your trip", hint: "We rank guides on these details. You can go back and change them." },
   next: "Next", back: "Back", find: "Find guides",
   err: { noDates: "Choose a start date and an end date.", dates: "The end date must be on or after the start date.", budget: "Enter a budget above 0.", language: "Choose at least one language." },
-  region: Object.fromEntries(CITIES.map((c) => [c.id, c.en])),
+  region: Object.fromEntries([...AREAS, ...CITIES].map((c) => [c.id, c.en])),
   lang: { en: "English", ko: "Korean", ja: "Japanese", zh: "Chinese", vi: "Vietnamese", th: "Thai", ms: "Malay", id: "Indonesian" },
   mobility: {
     normal: ["Regular walking", "I can walk normally."],
@@ -510,7 +510,7 @@ const ko: typeof en = {
   review: { title: "여행 정보 확인", hint: "이 정보로 가이드를 추천해요. 돌아가서 수정할 수 있어요." },
   next: "다음", back: "이전", find: "가이드 찾기",
   err: { noDates: "시작일과 종료일을 선택하세요.", dates: "종료일은 시작일과 같거나 이후여야 해요.", budget: "0보다 큰 예산을 입력하세요.", language: "언어를 하나 이상 선택하세요." },
-  region: Object.fromEntries(CITIES.map((c) => [c.id, c.ko])),
+  region: Object.fromEntries([...AREAS, ...CITIES].map((c) => [c.id, c.ko])),
   lang: { en: "영어", ko: "한국어", ja: "일본어", zh: "중국어", vi: "베트남어", th: "태국어", ms: "말레이어", id: "인도네시아어" },
   mobility: {
     normal: ["일반 이동", "일반적인 보행이 가능해요."],

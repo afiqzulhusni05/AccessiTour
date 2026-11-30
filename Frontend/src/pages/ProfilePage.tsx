@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ApiError, getPreferences, teamToken } from "../api";
 import * as team from "../teamApi";
-import { buildSegments, chainLegs, checkLegs, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
+import { buildSegments, chainLegs, checkLegs, citiesTitle, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
 import { GenderPicker } from "../EmergencyCard";
 import MultiSelect from "../MultiSelect";
 import { CITIES, PROVINCES } from "../regions";
@@ -33,7 +33,7 @@ export default function ProfilePage() {
   const [p, setP] = useState<TouristProfile>(defaults());
   // The cities, in visiting order. With one city its dates are simply the trip's dates.
   // The team API only knows Seoul, Busan and Jeju, and its own list of interests.
-  const cities = CITIES.filter((c) => team.TEAM_REGIONS.includes(c.id));
+  const cities = CITIES; // any city in Korea; each is matched through its province or metropolitan city (areaOf)
   const [params] = useSearchParams();
   const firstRegion = params.get("city") ?? defaults().region; // e.g. from an idea card on the home page
   const [legs, setLegs] = useState<TripLeg[]>([{ region: cities.some((c) => c.id === firstRegion) ? firstRegion : "seoul", start_date: "", end_date: "" }]);
@@ -168,7 +168,7 @@ export default function ProfilePage() {
       const { languages, mobility, interests, dietary, budget_per_day, party_size } = p;
       await team.saveTouristPrefs(tok, { languages, mobility, interests, dietary, budget_per_day, party_size, gender_preference: gender });
       const attributes = interests.filter((i) => GUIDE_INTERESTS.includes(i)).map((i) => i.toUpperCase());
-      const trip = await team.createTrip(tok, buildSegments(stays(), service, party_size, attributes, budget_per_day));
+      const trip = await team.createTrip(tok, buildSegments(stays(), service, party_size, attributes, budget_per_day), citiesTitle(stays(), service));
       nav(`/t/${trip.id}`);
     } catch (e) {
       // 422: the team API refused the details (it sends a list, not a sentence); anything else is likely the connection

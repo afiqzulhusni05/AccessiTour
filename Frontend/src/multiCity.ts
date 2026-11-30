@@ -1,4 +1,5 @@
 /** Multi-city trips: the outline of cities and dates. Pure functions, tested in multiCity.test.ts. */
+import { areaOf } from "./regions";
 import type { TeamSegmentIn } from "./teamApi";
 import type { Transfer, TripLeg } from "./types";
 
@@ -111,12 +112,33 @@ export function buildSegments(
   const base = { group_size: groupSize, attributes };
   if (service.kind === "FULL_DAY") {
     return stays.map((s) => ({
-      ...base, region: s.region.toUpperCase(), service_type: "FULL_DAY", start_date: s.start_date, end_date: s.end_date,
+      ...base, region: areaOf(s.region).toUpperCase(), service_type: "FULL_DAY", start_date: s.start_date, end_date: s.end_date,
       budget: budgetPerDay * stayDays(s),
     }));
   }
   return stays.flatMap((s) => datesBetween(s.start_date, s.end_date).map((day) => ({
-    ...base, region: s.region.toUpperCase(), service_type: "MICRO" as const, start_date: day, end_date: day,
+    ...base, region: areaOf(s.region).toUpperCase(), service_type: "MICRO" as const, start_date: day, end_date: day,
     start_time: service.start, end_time: service.end, budget: budgetPerDay,
   })));
+}
+
+/**
+ * The team API keeps only each segment's area (e.g. GYEONGBUK), so the cities the tourist chose are saved in the
+ * trip's title as "cities:" + one city id per segment. null when every city is an area itself (nothing to keep) or
+ * the list wouldn't fit the title's 100 characters.
+ */
+export function citiesTitle(stays: TripLeg[], service: GuideService): string | null {
+  const ids = service.kind === "FULL_DAY" ? stays.map((s) => s.region)
+    : stays.flatMap((s) => datesBetween(s.start_date, s.end_date).map(() => s.region));
+  if (ids.every((id) => areaOf(id) === id)) return null;
+  const title = "cities:" + ids.join(",");
+  return title.length <= 100 ? title : null;
+}
+
+/** Each segment's city id: from the title when it was saved by citiesTitle and still fits, else the segment's area. */
+export function segmentCities(trip: { title?: string | null; segments: { region: string }[] }): string[] {
+  const areas = trip.segments.map((s) => s.region.toLowerCase());
+  if (!trip.title?.startsWith("cities:")) return areas;
+  const ids = trip.title.slice(7).split(",");
+  return ids.length === areas.length && ids.every((id, i) => areaOf(id) === areas[i]) ? ids : areas;
 }

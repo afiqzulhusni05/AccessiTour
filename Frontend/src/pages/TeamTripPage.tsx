@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, deleteTrip, getConnectingOptions, getItinerary, listBookings, requestTeamBooking, teamToken } from "../api";
 import BookingList from "../BookingList";
 import ItineraryView from "../ItineraryView";
-import { stayDays } from "../multiCity";
+import { segmentCities, stayDays } from "../multiCity";
 import { summarize } from "../progress";
 import * as team from "../teamApi";
 import TripProgress from "../TripProgress";
@@ -76,7 +76,8 @@ export default function TeamTripPage() {
   if (failed) return <div className="page wide">{back}<p role="alert" className="error">{t("multi.notFound")}</p></div>;
   if (!trip) return <div className="page wide"><p role="status">{t("multi.loading")}</p></div>;
 
-  const city = (s: team.TeamSegment) => t(`region.${s.region.toLowerCase()}`);
+  const cityIds = segmentCities(trip); // the cities the tourist chose; the team API keeps only their areas
+  const city = (s: team.TeamSegment) => t(`region.${cityIds[trip.segments.indexOf(s)] ?? s.region.toLowerCase()}`);
   const bookingFor = (s: team.TeamSegment) =>
     [...bookings].sort((a, b) => b.id - a.id).find((b) => b.team?.segment_id === s.id && OPEN.includes(b.status));
   const turnedDown = (s: team.TeamSegment) =>

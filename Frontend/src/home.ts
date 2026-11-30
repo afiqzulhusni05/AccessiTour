@@ -1,4 +1,5 @@
 /** What the tourist home page shows: the next trip and what needs the tourist now. Pure functions, tested in home.test.ts. */
+import { segmentCities } from "./multiCity";
 import type { Booking, ItinerarySummary } from "./types";
 
 const PHOTO_CITIES = ["seoul", "busan", "jeju"]; // cities with a photo in public/landing
@@ -8,6 +9,7 @@ export const cityPhotoClass = (city: string) => "cityphoto " + (PHOTO_CITIES.inc
 /** The parts of a team trip the home page uses. */
 export interface HomeTrip {
   id: number;
+  title?: string | null; // may carry the chosen cities (see segmentCities)
   start_date: string;
   end_date: string;
   segments: { id: number; region: string; start_date: string; end_date: string }[];
@@ -51,10 +53,11 @@ export function tasks(trips: HomeTrip[], bookings: Booking[], itineraries: Itine
   }
   for (const trip of trips) {
     if (trip.end_date < today) continue;
-    for (const s of trip.segments) {
+    const cities = segmentCities(trip);
+    trip.segments.forEach((s, i) => {
       const taken = bookings.some((b) => b.team?.segment_id === s.id && OPEN.includes(b.status));
-      if (!taken && s.end_date >= today) out.push({ kind: "chooseGuide", tripId: trip.id, city: s.region.toLowerCase(), to: `/t/${trip.id}` });
-    }
+      if (!taken && s.end_date >= today) out.push({ kind: "chooseGuide", tripId: trip.id, city: cities[i], to: `/t/${trip.id}` });
+    });
   }
   return out;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { segmentCities } from "../multiCity";
 import { ApiError, deleteTrip, listItineraries, teamToken } from "../api";
 import * as team from "../teamApi";
 import { useAuth } from "../AuthContext";
@@ -61,7 +62,7 @@ export default function TripsPage() {
           <ul className="triplist">
             {teamTrips.map((x) => (
               <li key={x.id}>
-                <Link to={`/t/${x.id}`}>{x.segments.map((s) => t(`region.${s.region.toLowerCase()}`)).join(" → ")}</Link>
+                <Link to={`/t/${x.id}`}>{segmentCities(x).map((c) => t(`region.${c}`)).filter((c, i, all) => c !== all[i - 1]).join(" → ")}</Link>
                 <p className="muted">{x.start_date} – {x.end_date}</p>
                 <button type="button" className="ghost small danger" disabled={deleting !== null} onClick={() => remove(x)}
                   aria-label={`${t("teamtrip.delete")}: ${x.start_date}`}>{deleting === x.id ? t("teamtrip.deleting") : t("teamtrip.delete")}</button>

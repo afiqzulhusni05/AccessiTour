@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSegments, chainLegs, checkLegs, datesBetween, moveCity, moveLeg, stayDays, transferModes } from "./multiCity";
+import { buildSegments, chainLegs, citiesTitle, segmentCities, checkLegs, datesBetween, moveCity, moveLeg, stayDays, transferModes } from "./multiCity";
 
 const leg = (region: string, start_date: string, end_date: string) => ({ region, start_date, end_date });
 const trip = [leg("seoul", "2026-11-10", "2026-11-12"), leg("busan", "2026-11-13", "2026-11-14"), leg("jeju", "2026-11-15", "2026-11-17")];
@@ -102,5 +102,24 @@ describe("buildSegments", () => {
   it("lists the dates of a stay, across a month end", () => {
     expect(datesBetween("2026-11-29", "2026-12-02")).toEqual(["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"]);
     expect(datesBetween("2026-11-02", "2026-11-01")).toEqual([]);
+  });
+});
+
+describe("cities across Korea", () => {
+  it("matches a city through its area and keeps the city in the title", () => {
+    const stays = [leg("gyeongju", "2026-11-10", "2026-11-12"), leg("seoul", "2026-11-13", "2026-11-14")];
+    const segs = buildSegments(stays, { kind: "FULL_DAY" }, 1, [], 100000);
+    expect(segs.map((s) => s.region)).toEqual(["GYEONGBUK", "SEOUL"]);
+    const title = citiesTitle(stays, { kind: "FULL_DAY" });
+    expect(title).toBe("cities:gyeongju,seoul");
+    expect(segmentCities({ title, segments: segs })).toEqual(["gyeongju", "seoul"]);
+  });
+  it("needs no title when every city is an area, and ignores a title that doesn't match", () => {
+    expect(citiesTitle([leg("busan", "2026-11-10", "2026-11-12")], { kind: "FULL_DAY" })).toBeNull();
+    expect(segmentCities({ title: "My holiday", segments: [{ region: "JEONBUK" }] })).toEqual(["jeonbuk"]);
+    expect(segmentCities({ title: "cities:gyeongju", segments: [{ region: "JEONBUK" }] })).toEqual(["jeonbuk"]);
+  });
+  it("keeps one city per day for short sessions", () => {
+    expect(citiesTitle([leg("jeonju", "2026-11-10", "2026-11-11")], { kind: "MICRO", start: "10:00", end: "12:00" })).toBe("cities:jeonju,jeonju");
   });
 });

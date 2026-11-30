@@ -1,4 +1,5 @@
 // The team's API (FastAPI + PostgreSQL): its raw calls and shapes. api.ts adapts them for the screens.
+import { AREAS } from "./regions";
 import { ApiError } from "./api";
 import type { EmergencyCard, GenderPreference, GuideProfileIn, Mobility, TripPreferences } from "./types";
 
@@ -210,7 +211,7 @@ export async function saveGuideProfile(token: string, p: GuideProfileIn): Promis
 // A trip has one segment per city (or per day of short sessions). Matching reads the tourist profile above
 // for languages and mobility, and the segment for dates, interests ("attributes") and budget.
 
-export const TEAM_REGIONS = ["seoul", "busan", "jeju"]; // the only regions the team API accepts
+export const TEAM_REGIONS = AREAS.map((a) => a.id); // the regions the team API accepts (Korea's 17 areas)
 export const MAX_SEGMENT_DAYS = 14; // the team API's limit for one segment
 export const MAX_SEGMENTS = 10; // ...and for segments in one trip
 
@@ -277,7 +278,8 @@ export interface TeamBooking {
   created_at: string;
 }
 
-export const createTrip = (token: string, segments: TeamSegmentIn[]) => call<TeamTrip>("POST", "/trips", token, { segments });
+export const createTrip = (token: string, segments: TeamSegmentIn[], title: string | null = null) =>
+  call<TeamTrip>("POST", "/trips", token, { segments, title });
 /** Deletes a trip with its segments and finished bookings. Refused (409) while a booking is still active. */
 export const deleteTrip = (token: string, id: number) => call<void>("DELETE", `/trips/${id}`, token);
 export const listTrips = (token: string) => call<TeamTrip[]>("GET", "/trips", token);
