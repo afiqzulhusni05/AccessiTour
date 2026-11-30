@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confirmedTrips, featuredTrip, tripStatus, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
+import { confirmedTrips, featuredBooking, featuredTrip, guideBookingStatus, tripStatus, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
 import type { Booking, ItinerarySummary } from "./types";
 
 const trip = (id: number, start: string, end: string, regions = ["SEOUL"]): HomeTrip => ({
@@ -116,5 +116,20 @@ describe("featuredTrip", () => {
     expect(featuredTrip([soonNoGuide, laterAccepted, laterPending, past], bks, [], TODAY)?.id).toBe(2);
     expect(featuredTrip([soonNoGuide, trip(9, "2026-12-01", "2026-12-01")], [], [], TODAY)?.id).toBe(9);
     expect(featuredTrip([past], [], [], TODAY)).toBeNull();
+  });
+});
+
+describe("featuredBooking (guide)", () => {
+  const g = (id: number, status: Booking["status"], start: string, opts: { paid?: boolean; confirmed?: boolean } = {}): Booking => {
+    const x = booking(id, 1, 10, status, opts.paid);
+    return { ...x, team: { ...x.team!, start_date: start, end_date: start, status: opts.confirmed ? "CONFIRMED" : status === "pending" ? "REQUESTED" : "ACCEPTED" } };
+  };
+  it("shows a booking even before it is confirmed, preferring the one furthest along", () => {
+    const req = g(1, "pending", "2026-12-02"), unpaid = g(2, "accepted", "2026-12-03"), agreeing = g(3, "accepted", "2026-12-20", { paid: true });
+    expect([req, unpaid, agreeing].map(guideBookingStatus)).toEqual(["request", "awaitingPayment", "awaitingConfirmation"]);
+    expect(featuredBooking([req, unpaid], TODAY)?.id).toBe(2);
+    expect(featuredBooking([req, unpaid, agreeing], TODAY)?.id).toBe(3);
+    expect(featuredBooking([agreeing, g(4, "accepted", "2026-12-25", { paid: true, confirmed: true })], TODAY)?.id).toBe(4);
+    expect(featuredBooking([req], TODAY)?.id).toBe(1); // only a request: still worth the big card
   });
 });

@@ -133,6 +133,29 @@ export const tripGuide = (trip: HomeTrip, bookings: Booking[]) =>
 /** A booking both sides confirmed (itinerary approved by both, and so paid): the team API marks it CONFIRMED. */
 const confirmedBooking = (b: Booking) => (b.team ? b.team.status === "CONFIRMED" || b.team.status === "COMPLETED" : b.status === "accepted");
 
+/** Where one of the guide's bookings stands, for the badge on their home page's big card. */
+export type GuideBookingStatus = "request" | "awaitingPayment" | "awaitingConfirmation" | "confirmed";
+export function guideBookingStatus(b: Booking): GuideBookingStatus {
+  if (b.status === "pending") return "request";
+  if (confirmedBooking(b)) return "confirmed";
+  if (b.team && !b.team.paid_at) return "awaitingPayment";
+  return "awaitingConfirmation";
+}
+
+const GUIDE_PROGRESS: GuideBookingStatus[] = ["confirmed", "awaitingConfirmation", "awaitingPayment", "request"];
+
+/**
+ * The booking for the guide's big card: of those not over yet (requests included), the one furthest along
+ * (confirmed first, a request still to answer last); among equals, the soonest.
+ */
+export function featuredBooking(bookings: Booking[], today: string): Booking | null {
+  const rank = (b: Booking) => GUIDE_PROGRESS.indexOf(guideBookingStatus(b));
+  const start = (b: Booking) => b.team?.start_date ?? b.trip.start_date;
+  return bookings
+    .filter((b) => (b.status === "pending" || b.status === "accepted" || b.status === "completed") && (b.team?.end_date ?? b.trip.end_date) >= today)
+    .sort((a, b) => rank(a) - rank(b) || start(a).localeCompare(start(b)))[0] ?? null;
+}
+
 /** The guide's confirmed booking happening now, or else the soonest confirmed one still to come. */
 export function nextBooking(bookings: Booking[], today: string): Booking | null {
   const live = bookings
