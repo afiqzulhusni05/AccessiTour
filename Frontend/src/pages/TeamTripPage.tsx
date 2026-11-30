@@ -148,6 +148,7 @@ export default function TeamTripPage() {
       <h1>{trip.segments.map(city).filter((c, i, all) => c !== all[i - 1]).join(" → ")}</h1>
       <div className="head">
         <p className="muted">{trip.start_date} – {trip.end_date}</p>
+        <div className="headbtns">
         {/* the trip can change until a guide has been asked: then they have seen these details */}
         {trip.segments.every((s) => bookingsFor(s).length === 0) ? (
           <Link to={`/plan?edit=${trip.id}`} className="btn ghost small">✏️ {t("teamtrip.edit")}</Link>
@@ -164,6 +165,7 @@ export default function TeamTripPage() {
             setMsg(e instanceof ApiError && e.detail ? e.detail : t("teamtrip.deleteFailed"));
           }
         }}>{t("teamtrip.delete")}</button>
+        </div>
       </div>
       {msg && (booking || msg === t("teamtrip.editBlocked")) && <p role="alert" className="error">{msg}</p>}
       {allItems.length > 0 && <TripProgress items={allItems} title={multi ? t("multi.overall") : undefined} />}
