@@ -11,10 +11,8 @@ import TripProgress from "../TripProgress";
 import Avatar from "../Avatar";
 import GuideCalendar from "../GuideCalendar";
 import CoveragePlanner from "../CoveragePlanner";
+import { GuideCompare, GuideProfile, isPartly, MAX_COMPARE } from "../GuideDetails";
 import type { Booking, Itinerary } from "../types";
-
-/** The guide isn't free on every day of the stay, so they can't be requested for it. */
-const isPartly = (m: team.TeamMatch) => m.breakdown.some((f) => f.factor === "availability" && f.score < 1);
 
 const OPEN: Booking["status"][] = ["pending", "accepted", "completed"]; // a segment with one of these is taken
 
@@ -35,6 +33,9 @@ export default function TeamTripPage() {
   const [busy, setBusy] = useState<number | null>(null); // guide being requested
   const [msg, setMsg] = useState("");
   const [calFor, setCalFor] = useState<string | null>(null); // "segment:guide" whose availability calendar is open
+  const [viewing, setViewing] = useState<team.TeamMatch | null>(null); // guide whose full profile is open
+  const [picked, setPicked] = useState<{ seg: number; ids: number[] }>({ seg: 0, ids: [] }); // guides ticked to compare
+  const [comparing, setComparing] = useState(false);
 
   const load = useCallback(async () => {
     const tok = teamToken()!;
@@ -105,6 +106,13 @@ export default function TeamTripPage() {
   const parts = booking ? [] : bookingsFor(seg); // booked in parts, by several guides
   const reload = () => { load().catch(() => setFailed(true)); };
   const found = matches[seg.id];
+  const compareIds = picked.seg === seg.id ? picked.ids : []; // ticks belong to one city's list
+  const compareList = compareIds.map((gid) => found?.items.find((m) => m.guide.id === gid)).filter((m): m is team.TeamMatch => Boolean(m));
+  const toggleCompare = (gid: number) => setPicked({
+    seg: seg.id,
+    ids: compareIds.includes(gid) ? compareIds.filter((x) => x !== gid) : [...compareIds, gid].slice(0, MAX_COMPARE),
+  });
+  const ask = (m: team.TeamMatch) => { setViewing(null); setComparing(false); request(seg, m); };
   const multi = trip.segments.length > 1;
 
   return (
@@ -194,9 +202,15 @@ export default function TeamTripPage() {
                     <li key={m.guide.id} className="teamguide">
                       <div className="who">
                         <div className="whohead">
-                          <Avatar name={m.guide.full_name} photo={m.guide.photo_url} size="lg" />
+                          <button type="button" className="avatarbtn" onClick={() => setViewing(m)}
+                            aria-label={t("gdetail.viewOf", { name: m.guide.full_name })}>
+                            <Avatar name={m.guide.full_name} photo={m.guide.photo_url} size="lg" />
+                          </button>
                           <div>
-                        <h3>{m.guide.full_name}{m.guide.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}</h3>
+                        <h3>
+                          <button type="button" className="namebtn" onClick={() => setViewing(m)}>{m.guide.full_name}</button>
+                          {m.guide.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}
+                        </h3>
                         <p className="muted">
                           {m.guide.languages.map((l) => t(`lang.${l}`)).join(", ")} · {m.guide.rating_count
                             ? `★ ${m.guide.rating_average.toFixed(1)} (${m.guide.rating_count} ${t("results.reviews")})` : t("results.newGuide")}
@@ -232,6 +246,13 @@ export default function TeamTripPage() {
                         <button type="button" className="primary small" disabled={busy !== null || Boolean(partly)} onClick={() => request(seg, m)}>
                           {busy === m.guide.id ? t("teamtrip.requesting") : t("teamtrip.request")}
                         </button>
+                        <button type="button" className="ghost small" onClick={() => setViewing(m)}>{t("gdetail.view")}</button>
+                        <label className="gd-check">
+                          <input type="checkbox" checked={compareIds.includes(m.guide.id)}
+                            disabled={!compareIds.includes(m.guide.id) && compareIds.length >= MAX_COMPARE}
+                            onChange={() => toggleCompare(m.guide.id)} />
+                          {t("gdetail.compare")}
+                        </label>
                       </div>
                     </li>
                   );
@@ -241,6 +262,25 @@ export default function TeamTripPage() {
                 );
               })}
               </>
+            )}
+            {compareIds.length > 0 && (
+              <div className="comparebar" role="region" aria-label={t("gdetail.compareTitle")}>
+                <span>
+                  {t("gdetail.selected", { count: compareIds.length })}
+                  <small>{compareIds.length < 2 ? t("gdetail.pickMore") : compareIds.length >= MAX_COMPARE ? t("gdetail.max", { count: MAX_COMPARE }) : ""}</small>
+                </span>
+                <button type="button" className="ghost small" onClick={() => setPicked({ seg: seg.id, ids: [] })}>{t("gdetail.clear")}</button>
+                <button type="button" className="primary small" disabled={compareList.length < 2} onClick={() => setComparing(true)}>{t("gdetail.compareN", { count: compareIds.length })}</button>
+              </div>
+            )}
+            {viewing && (
+              <GuideProfile match={viewing} seg={seg} busy={busy !== null} onRequest={ask} onClose={() => setViewing(null)}
+                compared={compareIds.includes(viewing.guide.id)} compareFull={compareIds.length >= MAX_COMPARE}
+                onCompare={() => toggleCompare(viewing.guide.id)} />
+            )}
+            {comparing && !viewing && compareList.length >= 2 && (
+              <GuideCompare matches={compareList} seg={seg} busy={busy !== null} onRequest={ask} onClose={() => setComparing(false)}
+                onView={(m) => setViewing(m)} onRemove={(m) => { if (compareList.length <= 2) setComparing(false); toggleCompare(m.guide.id); }} />
             )}
             {seg.service_type !== "MICRO" && <CoveragePlanner key={seg.id} segmentId={seg.id} onBooked={reload} />}
             {found && found.excluded.length > 0 && (

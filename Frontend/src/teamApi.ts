@@ -324,6 +324,28 @@ export const bookingAction = (token: string, id: number, action: "accept" | "dec
 export const MOBILITY_FROM_TEAM = MOBILITY_IN;
 export const toTeamMobility = (m: Mobility) => MOBILITY_OUT[m];
 
+// ---------- one guide's full public profile (any signed-in user may look)
+
+export interface TeamGuideDetail {
+  id: number;
+  full_name: string;
+  gender: "MALE" | "FEMALE";
+  description: string | null;
+  languages: string[];
+  regions: string[];
+  attributes: string[];
+  accessibility_experience: string[];
+  transport_options: string[];
+  max_group_size: number;
+  verified: boolean;
+  rating_average: number;
+  rating_count: number;
+  services: { service_type: string; daily_rate: number | null; hourly_rate: number | null; min_hours: number | null; max_hours: number | null }[];
+}
+export const guideDetail = (token: string, guideId: number) => call<TeamGuideDetail>("GET", `/guides/${guideId}`, token);
+/** The app's id for a team accessibility-experience value, for the `tag.*` labels. */
+export const accessTag = (a: string) => ACCESS_IN[a] ?? a.toLowerCase();
+
 // ---------- guide availability: the times a guide can be booked. Matching only offers guides who are free.
 
 export interface TeamSlot { date: string; start_time: string; end_time: string } // times as HH:MM[:SS]
