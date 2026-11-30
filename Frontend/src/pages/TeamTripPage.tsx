@@ -32,6 +32,7 @@ export default function TeamTripPage() {
   const [tab, setTab] = useState(0);
   const [busy, setBusy] = useState<number | null>(null); // guide being requested
   const [msg, setMsg] = useState("");
+  const [history, setHistory] = useState<Booking[]>([]); // all the tourist's bookings, for guides who turned them down
   const [calFor, setCalFor] = useState<string | null>(null); // "segment:guide" whose availability calendar is open
   const [viewing, setViewing] = useState<team.TeamMatch | null>(null); // guide whose full profile is open
   const [picked, setPicked] = useState<{ seg: number; ids: number[] }>({ seg: 0, ids: [] }); // guides ticked to compare
@@ -48,6 +49,7 @@ export default function TeamTripPage() {
     setTrip(tr);
     setMatches(Object.fromEntries(m.segments.map((s) => [s.segment.id, s])));
     setBookings(mine);
+    setHistory(all);
     setItineraries(Object.fromEntries(its));
   }, [id]);
 
@@ -82,6 +84,11 @@ export default function TeamTripPage() {
     [...bookings].sort((a, b) => b.id - a.id).find((b) => b.team?.segment_id === s.id && OPEN.includes(b.status));
   const turnedDown = (s: team.TeamSegment) =>
     bookings.filter((b) => b.team?.segment_id === s.id && (b.status === "declined" || b.status === "cancelled"));
+  /** How a guide turned this tourist down before, on any trip: declined a request (clear) or a cancelled booking
+   * (the team API doesn't say who cancelled). Such guides go last in their group and carry a note. */
+  const pastWith = (guideId: number): "declined" | "cancelled" | null =>
+    history.some((b) => b.guide_id === guideId && b.status === "declined") ? "declined"
+      : history.some((b) => b.guide_id === guideId && b.status === "cancelled") ? "cancelled" : null;
   /** Every open booking for a segment, by date: a long stay can be shared between guides. */
   const bookingsFor = (s: team.TeamSegment) =>
     bookings.filter((b) => b.team?.segment_id === s.id && OPEN.includes(b.status))
@@ -197,7 +204,13 @@ export default function TeamTripPage() {
           </>
         ) : (
           <>
-            {turnedDown(seg).length > 0 && <p className="notice check">{t("teamtrip.again")}</p>}
+            {turnedDown(seg).length > 0 && (
+              <p className="notice check">
+                {[...new Map(turnedDown(seg).map((b) => [b.guide_id, b])).values()]
+                  .map((b) => t(b.status === "declined" ? "teamtrip.declinedBy" : "teamtrip.cancelledWith", { name: b.guide_name })).join(" ")}{" "}
+                {t("teamtrip.chooseAgain")}
+              </p>
+            )}
             <h2>{t("teamtrip.guidesFor", { city: city(seg) })}</h2>
             {mixable && (
               <div className="modeswitch" role="group" aria-label={t("teamtrip.howMany")}>
@@ -227,7 +240,7 @@ export default function TeamTripPage() {
               {[false, true].map((later) => {
                 const group = found.items
                   .filter((m) => isPartly(m) === later)
-                  .sort((a, b) => b.total_score - a.total_score);
+                  .sort((a, b) => Number(Boolean(pastWith(a.guide.id))) - Number(Boolean(pastWith(b.guide.id))) || b.total_score - a.total_score);
                 if (group.length === 0) return null;
                 return (
               <div key={String(later)}>
@@ -263,6 +276,9 @@ export default function TeamTripPage() {
                             </li>
                           ))}
                         </ul>
+                        {pastWith(m.guide.id) && (
+                          <p className={"pastwith " + pastWith(m.guide.id)}>{t(pastWith(m.guide.id) === "declined" ? "teamtrip.pastDeclined" : "teamtrip.pastCancelled")}</p>
+                        )}
                         {partly && <p className="warn">{t("teamtrip.partly")}</p>}
                         {/* bookable, but e.g. a male guide for someone who asked for a woman: say so plainly */}
                         {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: missedNeeds(m)!.reason })}</p>}
