@@ -5,6 +5,7 @@ import { ApiError, deleteTrip, getConnectingOptions, getItinerary, listBookings,
 import BookingList from "../BookingList";
 import ItineraryView from "../ItineraryView";
 import { segmentCities, stayDays } from "../multiCity";
+import { dateRange, guideHours } from "../dates";
 import { summarize } from "../progress";
 import * as team from "../teamApi";
 import TripProgress from "../TripProgress";
@@ -147,7 +148,10 @@ export default function TeamTripPage() {
       {/* short sessions are one segment per day, so a city can repeat: name each city once, in order */}
       <h1>{trip.segments.map(city).filter((c, i, all) => c !== all[i - 1]).join(" → ")}</h1>
       <div className="head">
-        <p className="muted">{trip.start_date} – {trip.end_date}</p>
+        <p className="tripwhen">
+          <span>📅 {dateRange(i18n.language, trip.start_date, trip.end_date)}</span>
+          <span>🕘 {guideHours(trip) ? t("time.hours", { hours: guideHours(trip) }) : t("time.fullDay")}</span>
+        </p>
         <div className="headbtns">
         {/* the trip can change until a guide has been asked: then they have seen these details */}
         {trip.segments.every((s) => bookingsFor(s).length === 0) ? (
@@ -188,9 +192,10 @@ export default function TeamTripPage() {
 
       <div role={multi ? "tabpanel" : undefined} id="segpanel" aria-labelledby={multi ? `segtab-${tab}` : undefined} className="citypanel">
         <p className="muted">
-          {city(seg)} · {seg.service_type === "MICRO" && seg.start_time && seg.end_time
-            ? `${seg.start_date} · ${seg.start_time.slice(0, 5)}–${seg.end_time.slice(0, 5)}`
-            : `${seg.start_date} – ${seg.end_date} · ${t("guide.days", { count: stayDays(seg) })}`}
+          {city(seg)} · {dateRange(i18n.language, seg.start_date, seg.end_date)}
+          {seg.service_type === "MICRO" && seg.start_time && seg.end_time
+            ? ` · ${seg.start_time.slice(0, 5)}–${seg.end_time.slice(0, 5)}`
+            : ` · ${t("guide.days", { count: stayDays(seg) })}`}
           {seg.budget ? ` · ${t("teamtrip.budget", { amount: seg.budget.toLocaleString() })}` : ""}
         </p>
 

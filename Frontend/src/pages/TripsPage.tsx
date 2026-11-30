@@ -8,6 +8,7 @@ import { useAuth } from "../AuthContext";
 import { Loading } from "../Dash";
 import { useLoad } from "../useLoad";
 import { segmentCities } from "../multiCity";
+import { dateRange, guideHours } from "../dates";
 import { cityPhotoClass, when } from "../home";
 import { cityRows, groupGuideTrips, groupTrips, NEEDS_TOURIST, type CityRow } from "../tripsView";
 import type { Booking, ItinerarySummary } from "../types";
@@ -30,7 +31,7 @@ function useDates() {
 }
 
 function TouristTrips() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const shortDate = useDates();
   const load = () => {
     const tok = teamToken();
@@ -80,7 +81,7 @@ function TouristTrips() {
               {past ? t("home.finished") : w.kind === "on" ? t("home.dayOf", { day: w.day, of: w.of }) : t("home.inDays", { count: w.days })}
             </span>
           </div>
-          <p className="muted">{shortDate(x.start_date)} – {shortDate(x.end_date)}
+          <p className="muted">📅 {dateRange(i18n.language, x.start_date, x.end_date)} · 🕘 {guideHours(x) ? t("time.hours", { hours: guideHours(x) }) : t("time.fullDay")}
             {!past && todo > 0 && <> · <strong className="tc-todo">{t("mytrips.todo", { count: todo })}</strong></>}
           </p>
           <ul className="cityrows">{rows.map((r) => <CityLine key={r.segmentId} r={r} past={past} />)}</ul>
@@ -164,7 +165,7 @@ function CityLine({ r, past }: { r: CityRow; past: boolean }) {
 }
 
 function GuideTrips() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const shortDate = useDates();
   const { data, failed } = useLoad(() => Promise.all([listItineraries(), listBookings()]));
   if (!data) return <div className="page wide"><h1>{t("trips.title")}</h1><Loading failed={failed} /></div>;
@@ -188,7 +189,7 @@ function GuideTrips() {
               {past ? t("home.finished") : w.kind === "on" ? t("home.dayOf", { day: w.day, of: w.of }) : t("home.inDays", { count: w.days })}
             </span>
           </div>
-          <p className="muted">{shortDate(x.start_date)} – {shortDate(x.end_date)} · {t("trips.stops", { count: x.stops })}</p>
+          <p className="muted">📅 {dateRange(i18n.language, x.start_date, x.end_date)} · {t("trips.stops", { count: x.stops })}</p>
           <ul className="cityrows">
             <li className={"cityrow stage-" + stage}>
               <Avatar name={x.owner_name} photo={b?.owner_photo} size="sm" />

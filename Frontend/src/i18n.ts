@@ -428,6 +428,7 @@ const en = {
     travellerApproved: "{{name}} approved the {{city}} itinerary.", guideConfirmed: "The {{city}} trip with {{name}} is confirmed.",
     icon: { accepted: "✅", declined: "❌", cancelled: "🚫", planApproved: "📝", confirmed: "🎉", newRequest: "📩", requestCancelled: "🚫", bookingCancelled: "🚫", paid: "💳", travellerApproved: "📝", guideConfirmed: "🎉" },
   },
+  time: { fullDay: "Full day with your guide", hours: "{{hours}} each day" },
   home: {
     morning: "Good morning, {{name}}", afternoon: "Good afternoon, {{name}}", evening: "Good evening, {{name}}",
     status: { needsGuide: "⚠ Needs a guide", awaitingGuide: "⏳ Awaiting guide's reply", awaitingPayment: "💳 Awaiting payment", awaitingConfirmation: "📝 Awaiting confirmation", confirmed: "✓ Confirmed" },
@@ -955,6 +956,7 @@ const ko: typeof en = {
     travellerApproved: "{{name}}님이 {{city}} 일정을 승인했어요.", guideConfirmed: "{{name}}님과의 {{city}} 여행이 확정됐어요.",
     icon: { accepted: "✅", declined: "❌", cancelled: "🚫", planApproved: "📝", confirmed: "🎉", newRequest: "📩", requestCancelled: "🚫", bookingCancelled: "🚫", paid: "💳", travellerApproved: "📝", guideConfirmed: "🎉" },
   },
+  time: { fullDay: "가이드와 하루 종일", hours: "매일 {{hours}}" },
   home: {
     morning: "좋은 아침이에요, {{name}}님", afternoon: "안녕하세요, {{name}}님", evening: "좋은 저녁이에요, {{name}}님",
     status: { needsGuide: "⚠ 가이드 필요", awaitingGuide: "⏳ 가이드 답변 대기", awaitingPayment: "💳 결제 대기", awaitingConfirmation: "📝 확정 대기", confirmed: "✓ 확정됨" },
@@ -1447,6 +1449,7 @@ const ms: DeepPartial<typeof en> = {
     travellerApproved: "{{name}} meluluskan jadual {{city}}.", guideConfirmed: "Perjalanan {{city}} bersama {{name}} telah disahkan.",
     icon: { accepted: "✅", declined: "❌", cancelled: "🚫", planApproved: "📝", confirmed: "🎉", newRequest: "📩", requestCancelled: "🚫", bookingCancelled: "🚫", paid: "💳", travellerApproved: "📝", guideConfirmed: "🎉" },
   },
+  time: { fullDay: "Sepanjang hari bersama pemandu", hours: "{{hours}} setiap hari" },
   home: {
     morning: "Selamat pagi, {{name}}", afternoon: "Selamat petang, {{name}}", evening: "Selamat malam, {{name}}",
     status: { needsGuide: "⚠ Perlukan pemandu", awaitingGuide: "⏳ Menunggu jawapan pemandu", awaitingPayment: "💳 Menunggu bayaran", awaitingConfirmation: "📝 Menunggu pengesahan", confirmed: "✓ Disahkan" },
