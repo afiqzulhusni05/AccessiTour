@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, getGuideProfile, saveGuideProfile } from "../api";
 import { useAuth } from "../AuthContext";
 import { Loading } from "../Dash";
-import { AccountCard, EditBar, InfoRow, ProfileCard, ProfileHeader, savePhotoChange, type PhotoChange } from "../ProfileParts";
+import { AccountCard, EditBar, InfoRow, ProfileCard, ProfileHeader, saveAccountChanges, tidyName, type PhotoChange } from "../ProfileParts";
 import GuideFields from "../GuideFields";
 import type { GuideProfileIn } from "../types";
 import { useLoad } from "../useLoad";
@@ -24,6 +24,7 @@ export default function GuideProfilePage() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<PhotoChange>(null);
+  const [name, setName] = useState("");
   const editing = edits !== null;
 
   if (!data) {
@@ -37,13 +38,14 @@ export default function GuideProfilePage() {
   const saved = data.profile;
   const tags = (xs: string[], ns: string) => xs.map((x) => t(`${ns}.${x}`));
 
-  const start = () => { setMsg(null); setPhoto(null); setEdits(saved ?? EMPTY); };
+  const start = () => { setMsg(null); setPhoto(null); setName(user!.display_name); setEdits(saved ?? EMPTY); };
   const stop = () => { setEdits(null); setPhoto(null); };
 
   /** Saves the guide details (when changed), then the photo (the one most likely to be refused). */
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!edits) return;
+    if (!tidyName(name)) return setMsg({ ok: false, text: t("pcard.nameEmpty") });
     if (edits.regions.length === 0 || edits.languages.length === 0) return setMsg({ ok: false, text: t("gprofile.failed") });
     setBusy(true);
     setMsg(null);
@@ -56,16 +58,13 @@ export default function GuideProfilePage() {
       setBusy(false);
       return setMsg({ ok: false, text: t("gprofile.failed") });
     }
-    try {
-      await savePhotoChange(photo);
-    } catch (err) {
-      const why = err instanceof ApiError && (err.status === 404 || err.status === 405) ? t("pcard.photoUnavailable")
-        : err instanceof ApiError && err.detail ? err.detail : t("pcard.photoFailed");
+    const account = await saveAccountChanges(t, user!, name, photo);
+    if (account.changed) await refresh();
+    if (account.problem) {
       setBusy(false);
       setPhoto(null);
-      return setMsg({ ok: false, text: t("pcard.photoNotSaved", { why }) });
+      return setMsg({ ok: false, text: account.problem });
     }
-    if (photo) await refresh();
     setBusy(false);
     stop();
     setMsg({ ok: true, text: t("pcard.profileSaved") });
@@ -77,6 +76,7 @@ export default function GuideProfilePage() {
       <ProfileHeader
         user={user!} badge={data.verified ? <span className="pill ok">✓ {t("pcard.verified")}</span> : undefined}
         editing={editing} onEdit={start} photo={photo} onPhoto={(ph) => { setMsg(null); setPhoto(ph); }}
+        name={name} onName={(n) => { setMsg(null); setName(n); }}
       />
       {!editing && msg && <p role="status" className={"pcard-msg" + (msg.ok ? "" : " error")}>{msg.text}</p>}
 

@@ -57,6 +57,7 @@ export interface Session { token: string; user: User }
 /** Shrinks a photo in the browser first (phone photos are often over the 5 MB limit), then uploads it. */
 export const setMyPhoto = (file: File) => authed(async (tok) => { await team.uploadPhoto(tok, await shrinkPhoto(file)); });
 export const removeMyPhoto = () => authed(async (tok) => { await team.deletePhoto(tok); });
+export const setMyName = (name: string) => authed(async (tok) => { await team.updateMe(tok, name); });
 
 async function shrinkPhoto(file: File, max = 1024): Promise<Blob> {
   try {

@@ -31,6 +31,8 @@ export interface TeamUser {
   photo_url?: string | null; // e.g. "/users/3/photo?v=…", relative to the API root; null = no photo
 }
 export const me = (token: string) => call<TeamUser>("GET", "/users/me", token);
+/** Changes your own name (PATCH /users/me; not on the team API until feature/edit-name-backend is merged). */
+export const updateMe = (token: string, fullName: string) => call<TeamUser>("PATCH", "/users/me", token, { full_name: fullName });
 
 // ---------- profile photos
 export function uploadPhoto(token: string, photo: Blob) {

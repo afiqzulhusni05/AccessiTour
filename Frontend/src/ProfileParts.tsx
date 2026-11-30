@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { removeMyPhoto, setMyPhoto } from "./api";
+import { ApiError, removeMyPhoto, setMyName, setMyPhoto } from "./api";
 import { useAuth } from "./AuthContext";
 import Avatar from "./Avatar";
 import type { User } from "./types";
@@ -40,10 +40,11 @@ export type PhotoChange = { file: File; preview: string } | "remove" | null;
  * Top of the profile: the photo (or initial), name, email and account type, and the page's one "Edit profile"
  * button. While editing, the photo can be added, changed or removed; nothing is sent until the page saves.
  */
-export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto }: {
+export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto, name, onName }: {
   user: User; badge?: ReactNode;
   editing: boolean; onEdit: () => void;
   photo: PhotoChange; onPhoto: (p: PhotoChange) => void;
+  name: string; onName: (name: string) => void; // the name being edited
 }) {
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
@@ -66,7 +67,11 @@ export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto }: 
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => pick(e.target.files)} />
       </div>
       <div>
-        <h2>{user.display_name}</h2>
+        {editing ? (
+          <label className="phead-name">{t("pcard.name")}
+            <input type="text" value={name} onChange={(e) => onName(e.target.value)} maxLength={100} required autoComplete="name" />
+          </label>
+        ) : <h2>{user.display_name}</h2>}
         <p>{user.email}</p>
         <p className="phead-tags"><span className="pill">{t(`role.${user.role}`)}</span>{badge}</p>
         {editing && (<>
@@ -90,6 +95,36 @@ export function ProfileHeader({ user, badge, editing, onEdit, photo, onPhoto }: 
 export async function savePhotoChange(photo: PhotoChange) {
   if (photo === "remove") await removeMyPhoto();
   else if (photo) await setMyPhoto(photo.file);
+}
+
+/** A name as the team API stores it: trimmed, with single spaces. */
+export const tidyName = (name: string) => name.split(/\s+/).filter(Boolean).join(" ");
+
+/**
+ * Saves the account part of a profile edit: the name (when changed), then the photo. Both are tried; the result is
+ * what went wrong, to show the user ("" when all was saved), and whether anything about the account changed.
+ */
+export async function saveAccountChanges(t: (key: string, opts?: Record<string, unknown>) => string, user: User, name: string, photo: PhotoChange) {
+  const problems: string[] = [];
+  let changed = false;
+  // 404/405: this server doesn't have the endpoint yet (the backend change isn't deployed)
+  const missing = (e: unknown) => e instanceof ApiError && (e.status === 404 || e.status === 405);
+  const detail = (e: unknown) => (e instanceof ApiError && e.detail ? e.detail : "");
+  if (tidyName(name) !== user.display_name) {
+    try {
+      await setMyName(tidyName(name));
+      changed = true;
+    } catch (e) {
+      problems.push(t("pcard.nameNotSaved", { why: missing(e) ? t("pcard.nameUnavailable") : detail(e) || t("pcard.nameFailed") }));
+    }
+  }
+  try {
+    await savePhotoChange(photo);
+    if (photo) changed = true;
+  } catch (e) {
+    problems.push(t("pcard.photoNotSaved", { why: missing(e) ? t("pcard.photoUnavailable") : detail(e) || t("pcard.photoFailed") }));
+  }
+  return { problem: problems.join(" "), changed };
 }
 
 /** The one Save / Cancel for an edited profile, kept in view at the bottom of the screen. */

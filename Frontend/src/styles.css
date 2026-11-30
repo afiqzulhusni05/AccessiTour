@@ -1016,3 +1016,7 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 .legs.sorting { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .legs.sorting > li { transition: border-color .1s; }
 .legs > li.legdrag { border-color: var(--harbor); border-style: dashed; background: var(--tactile); box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+
+/* Profile header: the name becomes a text box while editing */
+.phead-name { display: grid; gap: .25rem; font-weight: 600; font-size: .9rem; max-width: 22rem; }
+.phead-name input { font-size: 1.1rem; font-weight: 700; }
