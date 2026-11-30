@@ -11,7 +11,7 @@ import TripProgress from "../TripProgress";
 import Avatar from "../Avatar";
 import GuideCalendar from "../GuideCalendar";
 import CoveragePlanner from "../CoveragePlanner";
-import { GuideCompare, GuideProfile, isPartly, MAX_COMPARE } from "../GuideDetails";
+import { GuideCompare, GuideProfile, isPartly, MAX_COMPARE, missedNeeds } from "../GuideDetails";
 import type { Booking, Itinerary } from "../types";
 
 const OPEN: Booking["status"][] = ["pending", "accepted", "completed"]; // a segment with one of these is taken
@@ -227,6 +227,8 @@ export default function TeamTripPage() {
                           ))}
                         </ul>
                         {partly && <p className="warn">{t("teamtrip.partly")}</p>}
+                        {/* bookable, but e.g. a male guide for someone who asked for a woman: say so plainly */}
+                        {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: missedNeeds(m)!.reason })}</p>}
                         {partly && (() => {
                           const key = `${seg.id}:${m.guide.id}`;
                           const open = calFor === key;

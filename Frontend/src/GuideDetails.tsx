@@ -8,6 +8,8 @@ import * as team from "./teamApi";
 /** Free on only some days of the stay, so the guide can't be requested for it. */
 export const isPartly = (m: team.TeamMatch) => m.breakdown.some((f) => f.factor === "availability" && f.score < 1);
 export const MAX_COMPARE = 3;
+/** The "Your needs" factor when the guide misses one of them (e.g. not the wanted gender, no wheelchair support). */
+export const missedNeeds = (m: team.TeamMatch) => m.breakdown.find((f) => f.factor === "needs" && f.score < 0.99);
 
 // Full profiles, fetched once per page visit (they change rarely and the dialog opens and closes often).
 const cache = new Map<number, Promise<team.TeamGuideDetail>>();
@@ -126,6 +128,7 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
         ))}
       </ul>
       {partly && <><p className="warn">{t("teamtrip.partly")}</p><GuideCalendar guide={g} seg={seg} /></>}
+      {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: missedNeeds(m)!.reason })}</p>}
 
       <footer className="gd-foot">
         <label className="gd-check">
