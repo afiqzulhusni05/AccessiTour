@@ -1219,3 +1219,28 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
   .cityrow { grid-template-columns: auto minmax(0, 1fr); }
   .cityrow-side { grid-column: 2; justify-content: flex-start; }
 }
+
+/* ---------- Notifications: bell with a count, the list, and a pop-up when one arrives ---------- */
+.bellbox { position: relative; }
+.icon-btn.bell { position: relative; }
+.bell-count { position: absolute; top: -4px; right: -4px; min-width: 1.15rem; height: 1.15rem; padding: 0 .25rem; border-radius: 999px;
+  background: var(--danger); color: #fff; font-size: .7rem; font-weight: 800; display: grid; place-items: center; line-height: 1; border: 2px solid #fff; }
+.bellpanel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 950; width: min(23rem, calc(100vw - 1.5rem)); max-height: min(70vh, 32rem); overflow-y: auto;
+  background: #fff; border: 2px solid var(--mist); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.18); color: var(--ink); }
+.bellpanel header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .7rem .9rem; background: #fff; border-bottom: 1px solid var(--mist); }
+.bellpanel ul { list-style: none; margin: 0; padding: .3rem; }
+.bellpanel .notice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; width: 100%; padding: .6rem; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); text-align: left; font-weight: 400; min-height: 0; cursor: pointer; }
+.bellpanel .notice:hover { background: var(--paper); }
+.bellpanel .notice.unread { background: #fbf1f3; }
+.bellpanel .notice.unread .notice-text { font-weight: 600; }
+.notice-icon { font-size: 1.15rem; line-height: 1.3; }
+.notice-text { display: grid; gap: .1rem; font-size: .9rem; line-height: 1.35; }
+.notice-text small { color: var(--muted); font-weight: 400; font-size: .75rem; }
+.bell-empty { padding: 1rem .9rem; margin: 0; }
+.bellpanel footer { display: grid; gap: .15rem; padding: .6rem .9rem .8rem; border-top: 1px solid var(--mist); }
+.noticetoast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); z-index: 960; width: min(28rem, calc(100vw - 1.5rem));
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: .6rem; align-items: center; padding: .7rem .8rem;
+  background: var(--ink); color: #fff; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+.noticetoast .icon-btn { color: #fff; background: none; border-color: transparent; }
+@media (max-width: 52rem) { .noticetoast { bottom: calc(5rem + env(safe-area-inset-bottom)); } }

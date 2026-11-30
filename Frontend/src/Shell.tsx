@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./AuthContext";
 import LanguageMenu from "./LanguageMenu";
+import NotificationBell from "./NotificationBell";
 import Avatar from "./Avatar";
 import type { AccountRole, User } from "./types";
 
@@ -70,6 +71,7 @@ export default function Shell({ user, children }: { user: User; children: ReactN
           <Link to="/" className="brand phone-only">{t("app")}</Link>
           {/* pages add their own buttons here (the itinerary chat icon) */}
           <div id="top-actions" />
+          {user.role !== "admin" && <NotificationBell user={user} />}
           <LanguageMenu />
           {/* the name and initial open My profile (admins have no profile page) */}
           {user.role === "admin" ? (
