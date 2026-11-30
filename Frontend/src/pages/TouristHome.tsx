@@ -9,7 +9,7 @@ import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
 import { segmentCities } from "../multiCity";
-import { dateRange, guideHours } from "../dates";
+import { dateRange, guideHours, madeAt } from "../dates";
 import { cityPhotoClass, featuredTrip, nextStep, nextTrip, tripStatus, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
 const photoClass = cityPhotoClass;
@@ -127,6 +127,7 @@ export default function TouristHome() {
                               ))}
                             </span>
                             <span className="muted">{shortDate(x.start_date)} – {shortDate(x.end_date)}</span>
+                            {madeAt(i18n.language, x.created_at) && <span className="madeat">{t("time.planned", { when: madeAt(i18n.language, x.created_at) })}</span>}
                           </span>
                         </Link>
                       </li>

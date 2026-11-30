@@ -5,7 +5,7 @@ import { ApiError, deleteTrip, getConnectingOptions, getItinerary, listBookings,
 import BookingList from "../BookingList";
 import ItineraryView from "../ItineraryView";
 import { segmentCities, stayDays } from "../multiCity";
-import { dateRange, guideHours } from "../dates";
+import { dateRange, guideHours, madeAt } from "../dates";
 import { summarize } from "../progress";
 import * as team from "../teamApi";
 import TripProgress from "../TripProgress";
@@ -151,6 +151,7 @@ export default function TeamTripPage() {
         <p className="tripwhen">
           <span>📅 {dateRange(i18n.language, trip.start_date, trip.end_date)}</span>
           <span>🕘 {guideHours(trip) ? t("time.hours", { hours: guideHours(trip) }) : t("time.fullDay")}</span>
+          {madeAt(i18n.language, trip.created_at) && <span className="madeat">{t("time.planned", { when: madeAt(i18n.language, trip.created_at) })}</span>}
         </p>
         <div className="headbtns">
         {/* the trip can change until a guide has been asked: then they have seen these details */}

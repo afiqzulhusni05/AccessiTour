@@ -11,3 +11,10 @@ export function guideHours(trip: { segments: { service_type: string; start_time?
   const s = trip.segments.find((x) => x.service_type === "MICRO" && x.start_time && x.end_time);
   return s ? `${s.start_time!.slice(0, 5)}–${s.end_time!.slice(0, 5)}` : null;
 }
+
+/** When something was made, e.g. "30 Nov, 21:14": tells two trips (or bookings) to the same city apart. "" if unknown. */
+export function madeAt(lang: string, iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString(lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}

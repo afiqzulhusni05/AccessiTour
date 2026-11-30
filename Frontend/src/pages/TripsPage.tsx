@@ -8,7 +8,7 @@ import { useAuth } from "../AuthContext";
 import { Loading } from "../Dash";
 import { useLoad } from "../useLoad";
 import { segmentCities } from "../multiCity";
-import { dateRange, guideHours } from "../dates";
+import { dateRange, guideHours, madeAt } from "../dates";
 import { cityPhotoClass, when } from "../home";
 import { cityRows, groupGuideTrips, groupTrips, NEEDS_TOURIST, type CityRow } from "../tripsView";
 import type { Booking, ItinerarySummary } from "../types";
@@ -82,6 +82,7 @@ function TouristTrips() {
             </span>
           </div>
           <p className="muted">📅 {dateRange(i18n.language, x.start_date, x.end_date)} · 🕘 {guideHours(x) ? t("time.hours", { hours: guideHours(x) }) : t("time.fullDay")}
+            {madeAt(i18n.language, x.created_at) && <> · <span className="madeat">{t("time.planned", { when: madeAt(i18n.language, x.created_at) })}</span></>}
             {!past && todo > 0 && <> · <strong className="tc-todo">{t("mytrips.todo", { count: todo })}</strong></>}
           </p>
           <ul className="cityrows">{rows.map((r) => <CityLine key={r.segmentId} r={r} past={past} />)}</ul>

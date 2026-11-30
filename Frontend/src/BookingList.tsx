@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { dateRange, madeAt } from "./dates";
 import { ApiError, decideBooking, deleteBooking } from "./api";
 import { useLocalized } from "./names";
 import type { AccountRole, Booking } from "./types";
@@ -15,7 +16,7 @@ export default function BookingList({ bookings, viewer, onChange }: {
   viewer: AccountRole;
   onChange: (updated: Booking | null) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const loc = useLocalized();
   const [busy, setBusy] = useState<{ id: number; action: string } | null>(null);
   const [err, setErr] = useState("");
@@ -79,10 +80,11 @@ export default function BookingList({ bookings, viewer, onChange }: {
                 <span className={"state " + b.status}>{t(`booking.status.${b.status}`)}</span>
               </div>
               <p className="muted">
-                {p.start_date === p.end_date ? p.start_date : `${p.start_date} – ${p.end_date}`}{b.team?.hours && ` · ${b.team.hours}`}
+                📅 {dateRange(i18n.language, b.team?.start_date ?? p.start_date, b.team?.end_date ?? p.end_date)}{b.team?.hours && ` · 🕘 ${b.team.hours}`}
                 {b.score !== null && ` · ${t("booking.match", { pct: Math.round(b.score * 100) })}`}
                 {b.team && ` · ₩${b.team.total_price.toLocaleString()}`}
                 {viewer === "admin" && ` · ${guide}`}
+                {madeAt(i18n.language, b.created_at) && <> · <span className="madeat">{t("time.requested", { when: madeAt(i18n.language, b.created_at) })}</span></>}
               </p>
               <details>
                 <summary>{t("booking.details")}</summary>
