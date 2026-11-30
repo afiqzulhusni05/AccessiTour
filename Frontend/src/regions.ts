@@ -139,3 +139,32 @@ export function areaOf(cityId: string): string {
 
 /** A city, or else an area (a trip saved without its city knows only the area). */
 export const cityById = (id: string) => CITIES.find((c) => c.id === id) ?? AREAS.find((a) => a.id === id);
+
+/** Shown before anything is typed: the places most travellers ask for. */
+export const POPULAR_CITIES = ["seoul", "busan", "jeju", "gyeongju", "jeonju", "yeosu", "gangneung", "incheon"];
+
+/**
+ * Cities matching what was typed, best first: English or Korean name starting with it, then a word in the name
+ * starting with it (e.g. "Gyeonggi" in "Gwangju (Gyeonggi)"), then the name containing it, then every city of a
+ * province whose name matches. Empty text gives the popular cities. Cities in `exclude` are left out.
+ */
+export function searchCities(text: string, exclude: string[] = [], limit = 8): City[] {
+  const q = text.trim().toLowerCase();
+  const allowed = (c: City) => !exclude.includes(c.id);
+  if (!q) return POPULAR_CITIES.map((id) => CITIES.find((c) => c.id === id)!).filter(allowed).slice(0, limit);
+  const names = (c: City) => [c.en.toLowerCase(), c.ko];
+  const rank = (c: City) => {
+    const ns = names(c);
+    if (ns.some((n) => n.startsWith(q))) return 0;
+    if (ns.some((n) => n.split(/[\s()-]+/).some((w) => w.startsWith(q)))) return 1;
+    if (ns.some((n) => n.includes(q))) return 2;
+    const prov = PROVINCES.find((p) => p.cities.includes(c));
+    if (prov && prov.area && [prov.en.toLowerCase(), prov.ko, prov.area].some((n) => n.startsWith(q) || n.includes(q))) return 3;
+    return -1;
+  };
+  return CITIES.filter(allowed).map((c) => [c, rank(c)] as const).filter(([, r]) => r >= 0)
+    .sort((a, b) => a[1] - b[1] || a[0].en.localeCompare(b[0].en)).slice(0, limit).map(([c]) => c);
+}
+
+/** The province a city is in, for the hint under each suggestion. */
+export const provinceOf = (cityId: string) => PROVINCES.find((p) => p.cities.some((c) => c.id === cityId));

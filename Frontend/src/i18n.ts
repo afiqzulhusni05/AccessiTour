@@ -119,7 +119,7 @@ const en = {
     },
   },
   multi: {
-    cities: "Cities", cityN: "City {{n}}", addAnother: "Add another city", typeCity: "Type a city name", add: "Add city",
+    cities: "Cities", cityN: "City {{n}}", addAnother: "Add another city", typeCity: "Type a city, e.g. Yeosu", popular: "Popular", noCity: "No city matches. Try its English or Korean name.", add: "Add city",
     hintOne: "Visiting more than one city? Add up to {{max}}; each gets its own dates, guide and itinerary.",
     hintMulti: "Dates fill in by themselves: the first city starts on your start date, each next city starts the day after you leave the one before, and the last city ends on your end date. Just pick the last day in each city.",
     arrive: "Arrive", leave: "Leave",
@@ -608,7 +608,7 @@ const ko: typeof en = {
     },
   },
   multi: {
-    cities: "도시", cityN: "{{n}}번째 도시", addAnother: "도시 추가", typeCity: "도시 이름 입력", add: "추가",
+    cities: "도시", cityN: "{{n}}번째 도시", addAnother: "도시 추가", typeCity: "도시 이름 입력 (예: 여수)", popular: "인기 도시", noCity: "맞는 도시가 없어요. 영어나 한국어 이름으로 찾아 보세요.", add: "추가",
     hintOne: "여러 도시를 여행하시나요? 최대 {{max}}곳까지 추가할 수 있고, 도시마다 날짜·가이드·일정이 따로 있어요.",
     hintMulti: "날짜는 자동으로 채워져요. 첫 도시는 출발일에 시작하고, 다음 도시는 이전 도시를 떠난 다음 날 시작하며, 마지막 도시는 종료일에 끝나요. 각 도시의 마지막 날만 고르세요.",
     arrive: "도착", leave: "출발",
@@ -1080,7 +1080,7 @@ const ms: DeepPartial<typeof en> = {
     modes: { PUBLIC_TRANSIT: "Pengangkutan awam", OWN_CAR: "Kereta sendiri", CAN_ARRANGE_CAR: "Boleh aturkan kereta" },
   },
   multi: {
-    cities: "Bandar", cityN: "Bandar {{n}}", addAnother: "Tambah bandar lain", typeCity: "Taip nama bandar", add: "Tambah bandar",
+    cities: "Bandar", cityN: "Bandar {{n}}", addAnother: "Tambah bandar lain", typeCity: "Taip nama bandar, cth. Yeosu", popular: "Popular", noCity: "Tiada bandar yang sepadan. Cuba nama Inggeris atau Korea.", add: "Tambah bandar",
     hintOne: "Melawat lebih daripada satu bandar? Tambah sehingga {{max}}; setiap satu ada tarikh, pemandu dan jadual perjalanan sendiri.",
     hintMulti: "Tarikh diisi sendiri: bandar pertama bermula pada tarikh mula anda, setiap bandar seterusnya bermula sehari selepas anda meninggalkan bandar sebelumnya, dan bandar terakhir berakhir pada tarikh tamat anda. Pilih sahaja hari terakhir di setiap bandar.",
     arrive: "Tiba", leave: "Bertolak",

@@ -1122,3 +1122,15 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 .cropzoom { display: flex; align-items: center; gap: .6rem; font-weight: 700; color: var(--muted); max-width: 280px; margin: 0 auto; }
 .cropzoom input { flex: 1; accent-color: var(--harbor); }
 .cropbtns { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+
+/* City search box with suggestions (CityPicker) */
+.citypicker { position: relative; flex: 1 1 12rem; min-width: 0; }
+.citypicker input { width: 100%; }
+.citypicker-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: .3rem; list-style: none;
+  background: #fff; border: 2px solid var(--harbor); border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.15); max-height: 20rem; overflow-y: auto; }
+.citypicker-list li[role="option"] { display: grid; gap: .05rem; padding: .45rem .6rem; border-radius: 7px; cursor: pointer; }
+.citypicker-list li.active { background: var(--tactile); }
+.citypicker-list small { color: var(--muted); font-size: .8rem; }
+.citypicker-head { padding: .3rem .6rem .1rem; font-size: .75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.citypicker-none { padding: .5rem .6rem; color: var(--muted); }
+.cityadd { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; }

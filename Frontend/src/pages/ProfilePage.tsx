@@ -6,7 +6,8 @@ import * as team from "../teamApi";
 import { buildSegments, chainLegs, checkLegs, citiesTitle, MAX_LEGS, moveCity, stayDays, type GuideService } from "../multiCity";
 import { GenderPicker } from "../EmergencyCard";
 import MultiSelect from "../MultiSelect";
-import { CITIES, PROVINCES } from "../regions";
+import { CITIES } from "../regions";
+import CityPicker from "../CityPicker";
 import { DIETARY, GUIDE_INTERESTS, LANGS, MOBILITY } from "../options";
 import NumberInput from "../NumberInput";
 import type { GenderPreference, TouristProfile, TripLeg } from "../types";
@@ -37,7 +38,6 @@ export default function ProfilePage() {
   const [params] = useSearchParams();
   const firstRegion = params.get("city") ?? defaults().region; // e.g. from an idea card on the home page
   const [legs, setLegs] = useState<TripLeg[]>([{ region: cities.some((c) => c.id === firstRegion) ? firstRegion : "seoul", start_date: "", end_date: "" }]);
-  const [cityText, setCityText] = useState("");
   const [adding, setAdding] = useState(false); // the city search box is open
   const [busy, setBusy] = useState(false);
   const [service, setService] = useState<GuideService>({ kind: "FULL_DAY" });
@@ -113,18 +113,14 @@ export default function ProfilePage() {
     setErr("");
     setLegs((prev) => chainLegs(prev, p.start_date, p.end_date).map((leg, n) => (n === i ? { ...leg, ...changes } : leg)));
   };
-  /** Adds the city typed into the search box, matching its English or Korean name. */
-  const addCity = () => {
-    const typed = cityText.trim().toLowerCase();
-    if (!typed) return;
-    const city = cities.find((c) => c.en.toLowerCase() === typed || c.ko === typed)
-      ?? cities.filter((c) => c.en.toLowerCase().startsWith(typed) || c.ko.startsWith(typed)).find((_, __, all) => all.length === 1);
+  /** Adds the city picked in the "Add another city" search box. */
+  const addCity = (cityId: string) => {
+    const city = CITIES.find((c) => c.id === cityId);
     if (!city) return setErr(t("multi.unknownCity"));
     if (legs.some((leg) => leg.region === city.id)) return setErr(t("multi.duplicate", { city: t(`region.${city.id}`) }));
     if (legs.length >= MAX_LEGS) return setErr(t("multi.tooMany", { max: MAX_LEGS }));
     touched.current = true;
     setErr("");
-    setCityText("");
     setAdding(false);
     // the city that was last no longer ends the trip: clear its departure so the days left are shared evenly
     setLegs((prev) => [
@@ -211,14 +207,8 @@ export default function ProfilePage() {
                           aria-label={t("multi.drag", { city: t(`region.${leg.region}`) })} title={t("multi.drag", { city: t(`region.${leg.region}`) })}>⠿</button>
                       )}
                       {multi && <span className="legno" aria-hidden="true">{i + 1}</span>}
-                      <select value={leg.region} aria-label={multi ? t("multi.cityN", { n: i + 1 }) : t("trip.region")} onChange={(e) => setLeg(i, { region: e.target.value })}>
-                        {PROVINCES.filter((prov) => prov.cities.some((c) => cities.includes(c))).map((prov) => (
-                          <optgroup key={prov.en} label={i18n.language === "ko" ? prov.ko : prov.en}>
-                            {prov.cities.filter((c) => cities.includes(c) && (c.id === leg.region || !legs.some((x) => x.region === c.id)))
-                              .map((c) => <option key={c.id} value={c.id}>{t(`region.${c.id}`)}</option>)}
-                          </optgroup>
-                        ))}
-                      </select>
+                      <CityPicker value={leg.region} onPick={(c) => setLeg(i, { region: c })} exclude={legs.map((x) => x.region)}
+                        label={multi ? t("multi.cityN", { n: i + 1 }) : t("trip.region")} />
                       {multi && stayDays(leg) > 0 && <span className="muted">{t("guide.days", { count: stayDays(leg) })}</span>}
                       {multi && (
                         <span className="legbtns">
@@ -252,18 +242,8 @@ export default function ProfilePage() {
               )}
               {legs.length < MAX_LEGS && adding && (
                 <div className="cityadd">
-                  <label>{t("multi.addAnother")}
-                    <input
-                      autoFocus type="text" list="city-names" value={cityText} placeholder={t("multi.typeCity")}
-                      onChange={(e) => setCityText(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCity(); } }}
-                    />
-                  </label>
-                  <datalist id="city-names">
-                    {cities.filter((c) => !legs.some((leg) => leg.region === c.id)).map((c) => <option key={c.id} value={t(`region.${c.id}`)} />)}
-                  </datalist>
-                  <button type="button" className="primary" onClick={addCity} disabled={!cityText.trim()}>{t("multi.add")}</button>
-                  <button type="button" className="ghost" onClick={() => { setAdding(false); setCityText(""); setErr(""); }}>{t("collab.cancel")}</button>
+                  <CityPicker value="" onPick={addCity} exclude={legs.map((x) => x.region)} label={t("multi.addAnother")} autoFocus />
+                  <button type="button" className="ghost" onClick={() => { setAdding(false); setErr(""); }}>{t("collab.cancel")}</button>
                 </div>
               )}
             </div>
