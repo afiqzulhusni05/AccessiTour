@@ -9,7 +9,7 @@ import { Loading, Panel } from "../Dash";
 import TripList from "../TripList";
 import { useLoad } from "../useLoad";
 import { segmentCities } from "../multiCity";
-import { cityPhotoClass, nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
+import { cityPhotoClass, confirmedTrips, nextStep, nextTrip, tasks, tripGuide, when, type HomeTrip, type Task } from "../home";
 
 const photoClass = cityPhotoClass;
 const regionOf = (trip: HomeTrip) => segmentCities(trip)[0] ?? "";
@@ -40,7 +40,8 @@ export default function TouristHome() {
   const hour = new Date().getHours();
   const greeting = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening", { name: user.display_name });
 
-  const next = itineraries ? nextTrip(planned, today) : null;
+  // the big card shows confirmed trips only; the rest are in "Needs you" until they are confirmed
+  const next = itineraries ? nextTrip(confirmedTrips(planned, bookings, itineraries), today) : null;
   const todo = itineraries ? tasks(planned, bookings, itineraries, today) : [];
   const sorted = [...planned].sort((a, b) => (a.end_date < today ? 1 : 0) - (b.end_date < today ? 1 : 0) || a.start_date.localeCompare(b.start_date));
 

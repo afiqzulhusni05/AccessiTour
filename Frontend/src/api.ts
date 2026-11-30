@@ -209,6 +209,7 @@ function toItinerary(it: team.TeamItinerary): Itinerary {
     },
     source: "plan", days: days(it.start_date, it.end_date), accessibility_review: it.accessibility_review,
     approved_by_tourist: it.approved_by_tourist, approved_by_guide: it.approved_by_guide,
+    paid: it.paid_at === undefined ? null : Boolean(it.paid_at),
     items, messages: it.comments.filter((c) => c.item_id === null).map(comment), created_at: it.created_at,
   };
 }

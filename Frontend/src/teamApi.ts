@@ -388,6 +388,7 @@ export interface TeamItinerary {
   id: number;
   booking_id: number;
   booking_status: TeamBookingStatus;
+  paid_at?: string | null; // missing on servers older than feature/pay-to-confirm-backend
   trip_id: number;
   region: string;
   start_date: string;

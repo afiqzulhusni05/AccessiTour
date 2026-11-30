@@ -98,6 +98,8 @@ export interface Itinerary {
   days: number;
   accessibility_review: boolean;
   approved_by_tourist: boolean;
+  /** Whether the booking is paid; the tourist pays before approving. null = unknown (the server doesn't say). */
+  paid?: boolean | null;
   approved_by_guide: boolean;
   items: ItineraryItem[];
   messages: Comment[];

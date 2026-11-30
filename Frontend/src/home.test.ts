@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
+import { confirmedTrips, guideStats, guideTasks, nextBooking, nextStep, nextTrip, tasks, week, when, type HomeTrip } from "./home";
 import type { Booking, ItinerarySummary } from "./types";
 
 const trip = (id: number, start: string, end: string, regions = ["SEOUL"]): HomeTrip => ({
@@ -73,5 +73,23 @@ describe("guide home", () => {
   it("adds up paid fees for this month and counts completed trips", () => {
     expect(guideStats([b(1, "accepted", "2026-12-10", "2026-12-11", true), b(2, "completed", "2026-11-10", "2026-11-11", true), b(3, "accepted", "2026-12-12", "2026-12-13")], TODAY))
       .toEqual({ earned: 100000, guided: 1 });
+  });
+});
+
+describe("confirmedTrips", () => {
+  it("keeps only trips whose every city has a final itinerary", () => {
+    const t2 = trip(2, "2026-12-10", "2026-12-12", ["SEOUL", "JEJU"]); // segments 20, 21
+    const t3 = trip(3, "2026-12-20", "2026-12-22");                    // segment 30
+    const bk = (id: number, tripId: number, seg: number, it: number): Booking => ({ ...booking(id, tripId, seg, "accepted", true), itinerary_id: it });
+    const its = [itin(70, 2, true, true), itin(71, 2, true, false), itin(72, 3, true, true)];
+    expect(confirmedTrips([t2, t3], [bk(1, 2, 20, 70), bk(2, 2, 21, 71), bk(3, 3, 30, 72)], its).map((x) => x.id)).toEqual([3]);
+    expect(confirmedTrips([t2], [bk(1, 2, 20, 70)], its)).toEqual([]); // Jeju has no guide yet
+  });
+});
+
+describe("tasks and paying first", () => {
+  it("asks to pay, not to review, while the booking with that itinerary is unpaid", () => {
+    const unpaid = { ...booking(5, 1, 10, "accepted"), itinerary_id: 7 };
+    expect(tasks([], [unpaid], [itin(7, 1, true, false)], TODAY).map((x) => x.kind)).toEqual(["pay"]);
   });
 });

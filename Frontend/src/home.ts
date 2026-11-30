@@ -1,5 +1,6 @@
 /** What the tourist home page shows: the next trip and what needs the tourist now. Pure functions, tested in home.test.ts. */
 import { segmentCities } from "./multiCity";
+import { cityRows } from "./tripsView";
 import type { Booking, ItinerarySummary } from "./types";
 
 const PHOTO_CITIES = ["seoul", "busan", "jeju"]; // cities with a photo in public/landing
@@ -17,6 +18,14 @@ export interface HomeTrip {
 
 const OPEN: Booking["status"][] = ["pending", "accepted", "completed"];
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+/**
+ * Trips that are confirmed: every city has a guide and an itinerary both sides approved (which, since the tourist
+ * pays before approving, also means paid). Only these go in the big "next trip" card on the home page.
+ */
+export function confirmedTrips<T extends HomeTrip>(trips: T[], bookings: Booking[], itineraries: ItinerarySummary[]): T[] {
+  return trips.filter((x) => x.segments.length > 0 && cityRows(x, bookings, itineraries).every((r) => r.stage === "final"));
+}
 
 /** The trip happening now, or else the soonest one still to come; null when every trip is over. */
 export function nextTrip<T extends HomeTrip>(trips: T[], today: string): T | null {
@@ -48,7 +57,9 @@ export function tasks(trips: HomeTrip[], bookings: Booking[], itineraries: Itine
       out.push({ kind: "pay", booking: b, city: b.trip.region, to: `/pay/${b.id}` });
   }
   for (const it of itineraries) {
-    if (it.approved_by_guide && !it.approved_by_tourist && it.end_date >= today)
+    // an unpaid booking shows "Pay" instead: the tourist pays before approving
+    const unpaid = bookings.some((b) => b.itinerary_id === it.id && b.team && !b.team.paid_at);
+    if (it.approved_by_guide && !it.approved_by_tourist && !unpaid && it.end_date >= today)
       out.push({ kind: "review", itinerary: it, city: it.region, to: `/trips/${it.id}` });
   }
   for (const trip of trips) {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { addComment, addStop, ApiError, approveItinerary, requestAiDraft, deleteStop, getItinerary, sendMessage, setStopProgress, updateStop } from "./api";
 import Chat from "./Chat";
@@ -340,7 +341,13 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
             return <li key={r} className={ok ? "yes" : "muted"}>{ok ? "✓" : "○"} {who(r)}: {t(ok ? "collab.approved" : "collab.waiting")}</li>;
           })}
         </ul>
-        {role && !mine && (
+        {/* a trip is confirmed when both approve, and the traveller pays first (the server refuses otherwise) */}
+        {role === "tourist" && !mine && it.paid === false && it.booking_id ? (
+          <>
+            <Link to={`/pay/${it.booking_id}`} className="btn primary">{t("collab.payToConfirm")}</Link>
+            <p className="muted">{t("collab.payFirstHint", { name: guideName })}</p>
+          </>
+        ) : role && !mine && (
           <>
             <button
               type="button" className="primary" disabled={busy || (role === "guide" && checksOpen)}

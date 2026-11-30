@@ -62,6 +62,8 @@ export default function PaymentPage() {
       {paid ? (
         <p className="notice final" role="status">
           ✓ {t("pay.paidOn", { date: new Date(paid).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" }) })}
+          {/* paying comes before the traveller's approval: send them back to approve */}
+          {b.itinerary_id !== null && <><br />{t("pay.nextApprove")} <Link to={`/trips/${b.itinerary_id}`}>{t("pay.openItinerary")} →</Link></>}
         </p>
       ) : !payable ? (
         <p className="notice">{t("pay.notYet")}</p>
