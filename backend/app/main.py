@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers import (
+    assistant,
     auth,
     bookings,
     emergency,
@@ -38,6 +39,7 @@ app.include_router(bookings.router)
 app.include_router(itineraries.router)
 app.include_router(places.router)
 app.include_router(emergency.router)
+app.include_router(assistant.router)
 
 
 @app.get("/", include_in_schema=False)

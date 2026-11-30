@@ -105,10 +105,35 @@ def parse_restaurants(answer_text: str) -> list[dict]:
     return restaurants
 
 
+# TourAPI has no halal or pork information, so for travellers who don't eat pork we leave out
+# restaurants whose name shows they mainly serve it. A rough check: a restaurant that serves pork
+# without saying so in its name still gets through, so the app never calls the rest "halal".
+PORK_WORDS = (
+    "돼지",      # dwaeji, pig
+    "삼겹",      # samgyeop(sal), pork belly
+    "족발",      # jokbal, pig's trotters
+    "보쌈",      # bossam, boiled pork
+    "제육",      # jeyuk, spicy pork
+    "감자탕",  # gamjatang, pork bone stew
+    "순대",      # sundae, blood sausage
+    "돈가스", "돈까스",  # donkatsu, pork cutlet
+    "항정",      # hangjeongsal, pork jowl
+    "갈매기살",  # galmaegisal, pork skirt
+    "pork", "dwaeji", "samgyeop", "jokbal", "bossam", "jeyuk", "gamjatang", "donkatsu", "tonkatsu",
+)
+
+
+def looks_like_pork(name: str) -> bool:
+    """True when a restaurant's name shows it mainly serves pork."""
+    lowered = name.lower()
+    return any(word in lowered for word in PORK_WORDS)
+
+
 def fetch_nearby_restaurants(
-    api_key: str, lat: float, lng: float, radius_m: int, limit: int
+    api_key: str, lat: float, lng: float, radius_m: int, limit: int, exclude_pork: bool = False
 ) -> list[dict]:
-    """Ask TourAPI for the restaurants closest to (lat, lng)."""
+    """Ask TourAPI for the restaurants closest to (lat, lng).
+    With exclude_pork, restaurants whose name shows they mainly serve pork are left out."""
     params = {
         "serviceKey": api_key,
         "MobileOS": "ETC",
@@ -119,7 +144,8 @@ def fetch_nearby_restaurants(
         "radius": radius_m,
         "contentTypeId": RESTAURANT_TYPE,
         "arrange": "E",  # by distance
-        "numOfRows": limit,
+        # ask for extra when some will be left out, so the list still fills up
+        "numOfRows": min(limit * 3, 60) if exclude_pork else limit,
         "pageNo": 1,
     }
     try:
@@ -127,7 +153,10 @@ def fetch_nearby_restaurants(
         response.raise_for_status()
     except requests.RequestException as exc:
         raise TourApiError("Could not reach TourAPI") from exc
-    return parse_restaurants(response.text)[:limit]
+    restaurants = parse_restaurants(response.text)
+    if exclude_pork:
+        restaurants = [r for r in restaurants if not looks_like_pork(r["name"])]
+    return restaurants[:limit]
 
 
 # contentTypeId in the English service -> how to describe a place of that type
