@@ -20,6 +20,7 @@ class UserRead(BaseModel):
     full_name: str
     role: UserRole
     created_at: datetime
+    photo_url: str | None = None
 
 class UserUpdate(BaseModel):
     """What a signed-in user may change about their own account (the email and role stay fixed)."""
