@@ -51,7 +51,7 @@ export default function TripPage() {
           <section>
             <h2>{t("collab.tripTitle")}</h2>
             <dl className="facts">
-              <dt>{t("auth.name")}</dt><dd>{itinerary.owner_name}</dd>
+              <dt>{t("collab.travellerName")}</dt><dd>{itinerary.owner_name}</dd>
               <dt>{t("trip.region")}</dt><dd>{t(`region.${p.region}`)}</dd>
               <dt>{t("guide.dates")}</dt><dd>{p.start_date} – {p.end_date} ({t("guide.days", { count: itinerary.days })})</dd>
               <dt>{t("trip.party")}</dt><dd>{p.party_size}</dd>

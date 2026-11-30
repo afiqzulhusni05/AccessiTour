@@ -441,7 +441,7 @@ const en = {
   collab: {
     guideTitle: "Itinerary to review", guideFinalTitle: "Final itinerary",
     guideIntro: "You are viewing this as the guide, {{name}}. The traveller sees your changes and comments.",
-    tripTitle: "The traveller's trip", notes: "Other requests",
+    travellerName: "Traveller", tripTitle: "The traveller's trip", notes: "Other requests",
     notFound: "This itinerary link doesn't work. It may have expired; ask the traveller for a new link.",
     role: { tourist: "Tourist", guide: "Guide" },
     edit: "Edit", remove: "Remove", save: "Save", cancel: "Cancel", add: "Add a stop", addSave: "Add stop",
@@ -903,7 +903,7 @@ const ko: typeof en = {
   collab: {
     guideTitle: "검토할 일정", guideFinalTitle: "최종 일정",
     guideIntro: "{{name}} 가이드로 보고 있어요. 수정한 내용과 의견은 여행자에게 보여요.",
-    tripTitle: "여행자의 여행 정보", notes: "기타 요청",
+    travellerName: "여행자", tripTitle: "여행자의 여행 정보", notes: "기타 요청",
     notFound: "일정 링크가 작동하지 않아요. 만료되었을 수 있으니 여행자에게 새 링크를 요청하세요.",
     role: { tourist: "관광객", guide: "가이드" },
     edit: "수정", remove: "삭제", save: "저장", cancel: "취소", add: "장소 추가", addSave: "장소 추가",
@@ -1315,7 +1315,7 @@ const ms: DeepPartial<typeof en> = {
   },
   collab: {
     guideTitle: "Jadual perjalanan untuk disemak", guideFinalTitle: "Jadual perjalanan muktamad",
-    tripTitle: "Perjalanan pelancong", notes: "Permintaan lain",
+    travellerName: "Pelancong", tripTitle: "Perjalanan pelancong", notes: "Permintaan lain",
     role: { tourist: "Pelancong", guide: "Pemandu" },
     edit: "Ubah", remove: "Buang", save: "Simpan", cancel: "Batal", add: "Tambah hentian", addSave: "Tambah hentian",
     time: "Masa mula", hour: "Jam", minute: "Minit", place: "Tempat", activity: "Apa yang anda akan buat", dayField: "Hari",
