@@ -56,3 +56,10 @@ def test_requests_run_at_the_same_time_and_are_gathered_by_kind():
     assert time.monotonic() - started < 0.6  # three 0.3 s requests together, not 0.9 s one after another
     assert out == {"items": {1: "a-1", 2: "a-2", 3: "b-3"}, "names": {1: "n-1"}}
     assert run_parallel([], slow_ask) == {}
+
+
+def test_readers_of_other_languages_get_latin_letters_never_hangul():
+    prompt = build_name_prompt({5: "할랄 부산집"}, "en")
+    assert "Romanization" in prompt and "Never answer in Hangul" in prompt and "Halal Busan Jip" in prompt
+    assert "official or commonly used Korean name" not in prompt
+    assert "Never answer in Hangul" not in build_name_prompt({5: "Halal Busan Jib"}, "ko")

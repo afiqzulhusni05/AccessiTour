@@ -43,7 +43,7 @@ def translate_itinerary(
     names = {s.id: s.place_name for s in stops if s.place_name and s.place_name.strip()}
     # descriptions and names (names have their own instructions and cache entries): what the cache already
     # has, and the AI requests for the rest, which all run at the same time
-    kinds = {"items": (texts, data.language, build_prompt), "names": (names, "name:" + data.language, build_name_prompt)}
+    kinds = {"items": (texts, data.language, build_prompt), "names": (names, "name2:" + data.language, build_name_prompt)}
     found: dict[str, dict[int, str]] = {"items": {}, "names": {}}
     jobs: list[Job] = []
     for kind, (source, cache_lang, prompt) in kinds.items():

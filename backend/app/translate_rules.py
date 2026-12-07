@@ -31,17 +31,32 @@ def build_prompt(texts: dict[int, str], language: str) -> str:
 
 
 def build_name_prompt(names: dict[int, str], language: str) -> str:
-    """Ask for each place's name as people who read `language` know it (for Korean: the official Korean name used
-    on Korean maps and signs, e.g. "Gyeongbokgung Palace" -> "경복궁"), keyed by the same ids, as one JSON object."""
+    """Ask for each place's name as people who read `language` know it, keyed by the same ids, as one JSON object.
+    Korean readers get the official Korean name used on Korean maps and signs (Gyeongbokgung Palace -> 경복궁).
+    Other readers get the established name in their language, or else the Korean name in Latin letters
+    (할랄 부산집 -> Halal Busan Jip): never Hangul, which they can't read."""
     name = LANGUAGES[language]
+    if language == "ko":
+        rules = (
+            "- Use the official or commonly used Korean name exactly as on Korean signs and map apps\n"
+            "  (e.g. Gyeongbokgung Palace -> 경복궁), not a word-for-word translation.\n"
+            "- If you are not sure of the Korean name, or it is already in Korean, return the value unchanged.\n"
+        )
+    else:
+        rules = (
+            f"- Use the established {name} name if there is one (as on signs, maps and guidebooks),\n"
+            "  e.g. 경복궁 -> Gyeongbokgung Palace, 국립중앙박물관 -> National Museum of Korea.\n"
+            "- Otherwise (most restaurants, cafes and shops) write the Korean name in Latin letters using the\n"
+            "  Revised Romanization of Korean, keeping English words as they are, e.g. 할랄 부산집 -> Halal Busan Jip,\n"
+            "  더 할랄 가이즈 -> The Halal Guys.\n"
+            "- Never answer in Hangul (Korean letters). A name already in Latin letters stays unchanged.\n"
+        )
     return (
         f"Give each value of this JSON object (names of places in Korea: sights, museums, restaurants, cafes, shops) "
         f"as it is known to people who read {name}.\n"
         "- Keep the same keys. Return only a JSON object of key -> name, nothing else.\n"
-        "- Use the official or commonly used name, as on signs and map apps, not a word-for-word translation.\n"
-        "  For Korean, give the Korean name exactly as on Korean maps (e.g. Gyeongbokgung Palace -> 경복궁).\n"
-        "- Keep a branch name if there is one. Do not add the city, explanations or brackets.\n"
-        f"- If you are not sure of the {name} name, or it is already in {name}, return the value unchanged.\n\n"
+        + rules
+        + "- Keep a branch name if there is one. Do not add the city, explanations or brackets.\n\n"
         + json.dumps({str(k): v for k, v in names.items()}, ensure_ascii=False)
     )
 
