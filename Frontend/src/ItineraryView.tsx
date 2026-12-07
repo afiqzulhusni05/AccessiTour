@@ -52,10 +52,10 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
   const [addingTo, setAddingTo] = useState<number | null>(null);
   const [show, setShow] = useState<Progress | "all">("all"); // only hides stops on screen; counts use every stop
 
-  // Stop descriptions are written once, in one language (AI draft, meal suggestion, typed). "Translate" shows them
-  // in the reader's app language without changing them; the choice is remembered on this device.
-  const TRANSLATE_KEY = "accessitour-translate";
-  const [translateOn, setTranslateOn] = useState(() => { try { return localStorage.getItem(TRANSLATE_KEY) === "1"; } catch { return false; } });
+  // Stop descriptions are written once, in one language (AI draft, meal suggestion, typed). They are shown in the
+  // reader's app language automatically, without changing them; "Show original" (remembered on this device) turns it off.
+  const ORIGINAL_KEY = "accessitour-show-original";
+  const [translateOn, setTranslateOn] = useState(() => { try { return localStorage.getItem(ORIGINAL_KEY) !== "1"; } catch { return true; } });
   const [translated, setTranslated] = useState<Record<number, string>>({});
   const [transState, setTransState] = useState<"idle" | "busy" | "unavailable" | "failed">("idle");
   const lang = i18n.language.split("-")[0];
@@ -73,7 +73,7 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
     const on = !translateOn;
     setTranslateOn(on);
     if (!on) setTransState("idle");
-    try { localStorage.setItem(TRANSLATE_KEY, on ? "1" : "0"); } catch { /* remembered for this visit only */ }
+    try { localStorage.setItem(ORIGINAL_KEY, on ? "0" : "1"); } catch { /* remembered for this visit only */ }
   };
   const [menuDay, setMenuDay] = useState<number | null>(null); // the day whose "+" menu is open
   const [reopened, setReopened] = useState(false);
@@ -261,15 +261,17 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
 
       <NavNote hasNeeds={it.trip.mobility !== "normal"} />
 
-      {it.items.length > 0 && (
-        <div className="translatebar">
-          <button type="button" className="ghost small" aria-pressed={translateOn} onClick={toggleTranslate}>
-            🌐 {translateOn ? t("collab.showOriginal") : t("collab.translateTo", { lang: t(`lang.${lang}`) })}
-          </button>
-          {translateOn && transState !== "idle" && (
-            <span className={"muted" + (transState === "busy" ? "" : " error")} role="status">{t(`collab.translate_${transState}`)}</span>
+      {/* descriptions follow the app language on their own; this only offers the original wording, and says when it's busy */}
+      {it.items.length > 0 && transState !== "unavailable" && (
+        <p className="translatebar muted">
+          {translateOn && transState === "busy" && <span role="status">🌐 {t("collab.translate_busy")}</span>}
+          {translateOn && transState === "failed" && <span role="status">{t("collab.translate_failed")}</span>}
+          {(!translateOn || it.items.some((i) => translated[i.id] && translated[i.id] !== i.activity)) && (
+            <button type="button" className="textlink" aria-pressed={!translateOn} onClick={toggleTranslate}>
+              {translateOn ? t("collab.showOriginal") : t("collab.translateTo", { lang: t(`lang.${lang}`) })}
+            </button>
           )}
-        </div>
+        </p>
       )}
 
       <label className="stopfilter">{t("progress.filter")}
