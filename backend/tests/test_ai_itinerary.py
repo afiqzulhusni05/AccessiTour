@@ -239,3 +239,14 @@ def test_no_alternative_request_when_no_place_at_all_is_verified(monkeypatch):
 
     assert ai_calls == 1
     assert names(stops) == ["Beomeosa Temple", "Restaurant A", "Busan Museum", "Cafe B"]
+
+
+def test_wheelchair_users_get_concrete_rules_and_an_access_check_per_stop():
+    from app.services.ai_itinerary import mobility_instructions
+
+    rules = mobility_instructions("WHEELCHAIR")
+    assert "Bukchon Hanok Village" in rules and "at most 4 stops" in rules and "Access check:" in rules
+    assert "never as a fact" in rules
+    assert "Bukchon" not in mobility_instructions("SLOW_WALK") and "rest" in mobility_instructions("SLOW_WALK")
+    assert "no mobility needs" in mobility_instructions("NORMAL")
+    assert mobility_instructions("wheelchair") == rules  # case doesn't matter
