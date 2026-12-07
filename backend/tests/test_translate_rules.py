@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from app.translate_rules import TranslationCache, build_prompt, parse_translations
+from app.translate_rules import TranslationCache, build_name_prompt, build_prompt, parse_translations
 
 
 def test_the_prompt_names_the_language_and_carries_every_description():
@@ -36,3 +36,9 @@ def test_the_cache_remembers_by_language_and_text_and_forgets_the_oldest():
     cache.put("ko", "A", "가")
     cache.put("ko", "B", "나")  # over the limit: "Hello" goes
     assert cache.get("ko", "Hello") is None and cache.get("ko", "B") == "나"
+
+
+def test_names_ask_for_the_official_local_name_not_a_literal_translation():
+    prompt = build_name_prompt({3: "Gyeongbokgung Palace"}, "ko")
+    assert "Korean" in prompt and "official" in prompt and "경복궁" in prompt
+    assert json.loads(prompt[prompt.rindex("\n\n") + 2:]) == {"3": "Gyeongbokgung Palace"}

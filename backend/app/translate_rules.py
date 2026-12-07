@@ -26,6 +26,22 @@ def build_prompt(texts: dict[int, str], language: str) -> str:
     )
 
 
+def build_name_prompt(names: dict[int, str], language: str) -> str:
+    """Ask for each place's name as people who read `language` know it (for Korean: the official Korean name used
+    on Korean maps and signs, e.g. "Gyeongbokgung Palace" -> "경복궁"), keyed by the same ids, as one JSON object."""
+    name = LANGUAGES[language]
+    return (
+        f"Give each value of this JSON object (names of places in Korea: sights, museums, restaurants, cafes, shops) "
+        f"as it is known to people who read {name}.\n"
+        "- Keep the same keys. Return only a JSON object of key -> name, nothing else.\n"
+        "- Use the official or commonly used name, as on signs and map apps, not a word-for-word translation.\n"
+        "  For Korean, give the Korean name exactly as on Korean maps (e.g. Gyeongbokgung Palace -> 경복궁).\n"
+        "- Keep a branch name if there is one. Do not add the city, explanations or brackets.\n"
+        f"- If you are not sure of the {name} name, or it is already in {name}, return the value unchanged.\n\n"
+        + json.dumps({str(k): v for k, v in names.items()}, ensure_ascii=False)
+    )
+
+
 def parse_translations(raw: str, wanted: set[int]) -> dict[int, str]:
     """The translations from the AI's answer, for the ids asked about. Raises ValueError if there are none."""
     data = json.loads(raw)
