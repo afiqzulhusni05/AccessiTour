@@ -264,6 +264,9 @@ export const addComment = (it: Itinerary, itemId: number, body: string) =>
 export const sendMessage = (it: Itinerary, body: string) => authed(async (tok) => toItinerary(await team.addComment(tok, it.id, body, null)));
 export const requestAiDraft = (it: Itinerary) => authed(async (tok) => toItinerary(await team.requestAiDraft(tok, it.id)));
 export const approveItinerary = (it: Itinerary) => authed(async (tok) => toItinerary(await team.approve(tok, it.id)));
+/** The stops' descriptions in another language, by stop id. */
+export const translateItinerary = (id: number, language: string) =>
+  authed(async (tok) => Object.fromEntries(Object.entries((await team.translateItinerary(tok, id, language)).items).map(([k, v]) => [Number(k), v])) as Record<number, string>);
 
 // ---------- map: OpenStreetMap, straight from the browser
 

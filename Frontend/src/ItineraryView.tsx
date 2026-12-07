@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { addComment, addStop, ApiError, approveItinerary, requestAiDraft, deleteStop, getItinerary, sendMessage, setStopProgress, updateStop } from "./api";
+import { addComment, addStop, ApiError, approveItinerary, requestAiDraft, translateItinerary, deleteStop, getItinerary, sendMessage, setStopProgress, updateStop } from "./api";
 import Chat from "./Chat";
 import MealPicker from "./MealPicker";
 import StopPicker from "./StopPicker";
@@ -45,12 +45,36 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
   onChange: (it: Itinerary) => void;
   role: Role | null; // null = the admin, who can look but not change anything
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const loc = useLocalized();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [addingTo, setAddingTo] = useState<number | null>(null);
   const [show, setShow] = useState<Progress | "all">("all"); // only hides stops on screen; counts use every stop
+
+  // Stop descriptions are written once, in one language (AI draft, meal suggestion, typed). "Translate" shows them
+  // in the reader's app language without changing them; the choice is remembered on this device.
+  const TRANSLATE_KEY = "accessitour-translate";
+  const [translateOn, setTranslateOn] = useState(() => { try { return localStorage.getItem(TRANSLATE_KEY) === "1"; } catch { return false; } });
+  const [translated, setTranslated] = useState<Record<number, string>>({});
+  const [transState, setTransState] = useState<"idle" | "busy" | "unavailable" | "failed">("idle");
+  const lang = i18n.language.split("-")[0];
+  const textsKey = it.items.map((i) => `${i.id}:${i.activity}`).join("|"); // re-translate only when a description changes
+  useEffect(() => {
+    if (!translateOn || it.items.length === 0) return;
+    let live = true;
+    setTransState("busy");
+    translateItinerary(it.id, lang)
+      .then((r) => { if (live) { setTranslated(r); setTransState("idle"); } })
+      .catch((e) => live && setTransState(e instanceof ApiError && (e.status === 404 || e.status === 405) ? "unavailable" : "failed"));
+    return () => { live = false; };
+  }, [translateOn, lang, it.id, textsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggleTranslate = () => {
+    const on = !translateOn;
+    setTranslateOn(on);
+    if (!on) setTransState("idle");
+    try { localStorage.setItem(TRANSLATE_KEY, on ? "1" : "0"); } catch { /* remembered for this visit only */ }
+  };
   const [menuDay, setMenuDay] = useState<number | null>(null); // the day whose "+" menu is open
   const [reopened, setReopened] = useState(false);
   const [mealFor, setMealFor] = useState<{ day: number; meal: Meal } | null>(null);
@@ -237,6 +261,17 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
 
       <NavNote hasNeeds={it.trip.mobility !== "normal"} />
 
+      {it.items.length > 0 && (
+        <div className="translatebar">
+          <button type="button" className="ghost small" aria-pressed={translateOn} onClick={toggleTranslate}>
+            🌐 {translateOn ? t("collab.showOriginal") : t("collab.translateTo", { lang: t(`lang.${lang}`) })}
+          </button>
+          {translateOn && transState !== "idle" && (
+            <span className={"muted" + (transState === "busy" ? "" : " error")} role="status">{t(`collab.translate_${transState}`)}</span>
+          )}
+        </div>
+      )}
+
       <label className="stopfilter">{t("progress.filter")}
         <select value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
           <option value="all">{t("progress.all")}</option>
@@ -312,7 +347,7 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
             <ol className="stops">
               {items.map((item, n) => (show !== "all" && item.progress !== show) ? null : (
                 <Stop
-                  key={item.id} item={item} next={items[n + 1]} near={t(`region.${it.trip.region}`)} accessNeeds={it.trip.mobility !== "normal"} days={it.days} editable={editable} isGuide={role === "guide"} canComment={role !== null} busy={busy}
+                  key={item.id} item={item} shownActivity={translateOn ? translated[item.id] : undefined} next={items[n + 1]} near={t(`region.${it.trip.region}`)} accessNeeds={it.trip.mobility !== "normal"} days={it.days} editable={editable} isGuide={role === "guide"} canComment={role !== null} busy={busy}
                   onSave={(f, version) => run(() => updateStop(it, { ...item, version }, f))}
                   onDelete={() => run(() => deleteStop(it, item.id))}
                   onCheck={() => run(() => updateStop(it, item, { accessibility_checked: true }))}

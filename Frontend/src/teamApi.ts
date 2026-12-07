@@ -426,6 +426,9 @@ export const addComment = (token: string, id: number, body: string, itemId: numb
 /** Asks the AI again for a first draft of an itinerary that still has no stops (they appear a little later). */
 export const requestAiDraft = (token: string, id: number) => call<TeamItinerary>("POST", `${IT}/${id}/ai-draft`, token);
 export const approve = (token: string, id: number) => call<TeamItinerary>("POST", `${IT}/${id}/approve`, token);
+/** The stops' descriptions in `language` (stop id -> text); nothing is saved. Needs feature/translate-itinerary-backend. */
+export const translateItinerary = (token: string, id: number, language: string) =>
+  call<{ language: string; items: Record<string, string> }>("POST", `${IT}/${id}/translate`, token, { language });
 
 // ---------- help near a point (restrooms, restaurants, emergency hospitals)
 

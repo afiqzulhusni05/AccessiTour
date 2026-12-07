@@ -102,8 +102,10 @@ export function StopForm({ initial, days, submitLabel, busy, onSubmit, onCancel,
 
 const PROGRESS_MARK: Record<Progress, string> = { upcoming: "○", on_the_way: "→", visited: "✓", skipped: "×" };
 
-export function Stop({ item, next, near, accessNeeds, days, editable, isGuide, canComment, busy, onSave, onDelete, onCheck, onComment, onProgress, onDragStart }: {
+export function Stop({ item, shownActivity, next, near, accessNeeds, days, editable, isGuide, canComment, busy, onSave, onDelete, onCheck, onComment, onProgress, onDragStart }: {
   item: ItineraryItem;
+  /** The description in the reader's language (see "Translate" in ItineraryView); the item keeps its own text. */
+  shownActivity?: string;
   /** Pressing the ⠿ handle starts dragging this stop to another time slot (see ItineraryView). */
   onDragStart?: (e: ReactPointerEvent<HTMLButtonElement>) => void;
   next?: ItineraryItem; // the stop after this one on the same day, to notice an overlap
@@ -154,7 +156,7 @@ export function Stop({ item, next, near, accessNeeds, days, editable, isGuide, c
         {/* Closed, a stop is just its name and description. Opening it shows progress, map links, editing and comments. */}
         <button type="button" className="stophead" aria-expanded={open} onClick={() => setOpen(!open)}>
           <strong className="place">{item.place_name}</strong>
-          {item.activity && <span className="what">{item.activity}</span>}
+          {item.activity && <span className="what" title={shownActivity ? item.activity : undefined}>{shownActivity ?? item.activity}</span>}
           {late && <span className="warn">{t("sched.overlap", { time: next!.start_time })}</span>}
           {((item.progress !== "upcoming" && !showPicker) || item.comments.length > 0) && (
             <span className="badges">
