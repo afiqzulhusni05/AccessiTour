@@ -137,8 +137,8 @@ class AssistantAnswer(BaseModel):
     korean_phrase: str | None = None
 
 
-def parse_answer(text: str) -> AssistantAnswer:
-    """Read the AI's JSON answer, tolerating code fences or text around it."""
+def json_part(text: str) -> str:
+    """The JSON object in an AI answer, without code fences or text around it."""
     cleaned = text.strip()
     fenced = re.search(r"```(?:json)?\s*(.*?)```", cleaned, re.S)
     if fenced:
@@ -147,10 +147,59 @@ def parse_answer(text: str) -> AssistantAnswer:
         start, end = cleaned.find("{"), cleaned.rfind("}")
         if start != -1 and end > start:
             cleaned = cleaned[start:end + 1]
+    return cleaned
+
+
+def parse_answer(text: str) -> AssistantAnswer:
+    """Read the AI's JSON answer, tolerating code fences or text around it."""
     try:
-        answer = AssistantAnswer.model_validate_json(cleaned)
+        answer = AssistantAnswer.model_validate_json(json_part(text))
     except ValidationError as exc:
         raise ValueError("The assistant's answer could not be read.") from exc
     phrase = (answer.korean_phrase or "").strip()
     answer.korean_phrase = phrase if phrase and phrase.lower() != "null" else None
     return answer
+
+
+# ---------- "Translate my sentence into Korean" (Quick help)
+
+# What SOS_PHRASE means, shown under it so the traveller knows what they are showing.
+SOS_PHRASE_MEANING = {
+    "en": "It's an emergency. Please call 119.",
+    "ms": "Ini kecemasan. Sila hubungi 119.",
+    "ko": SOS_PHRASE,
+}
+
+TRANSLATE_RULES = """Translate the traveller's sentence into natural, polite Korean (해요체 or 합쇼체)
+that they can show to a Korean speaker: a taxi driver, shop or restaurant staff, or a passer-by.
+
+Rules:
+- Translate only. Do not answer the sentence, add advice or add anything that isn't in it.
+- Keep names of places as they are, adding the usual Korean name if you know it.
+- Then translate your Korean back into {language}, word for word in meaning, so the traveller
+  can check it says what they meant.
+
+Reply with JSON only: {{"korean": "...", "meaning": "..."}}
+
+TRAVELLER'S SENTENCE:
+{text}
+"""
+
+
+def build_translate_prompt(text: str, language: str) -> str:
+    return TRANSLATE_RULES.format(language=LANGUAGE_NAMES.get(language, "English"), text=text.strip())
+
+
+class Translation(BaseModel):
+    korean: str
+    meaning: str
+
+
+def parse_translation(text: str) -> Translation:
+    try:
+        found = Translation.model_validate_json(json_part(text))
+    except ValidationError as exc:
+        raise ValueError("The translation could not be read.") from exc
+    if not found.korean.strip():
+        raise ValueError("The translation is empty.")
+    return Translation(korean=found.korean.strip(), meaning=found.meaning.strip())

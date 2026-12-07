@@ -8,13 +8,13 @@ The traveller's emergency card and medical notes are never sent to the AI.
 import datetime as dt
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.assistant_rules import (
-    ACCESS_WORDS, FOOD_WORDS, MEDICAL_WORDS, SOS_PHRASE, SOS_REPLY, ImageError, asks_about, build_prompt,
-    decode_image, is_emergency,
+    ACCESS_WORDS, FOOD_WORDS, MEDICAL_WORDS, SOS_PHRASE, SOS_PHRASE_MEANING, SOS_REPLY, ImageError, asks_about,
+    build_prompt, build_translate_prompt, decode_image, is_emergency, parse_translation,
 )
 from app.config import settings
 from app.database import get_db
@@ -23,8 +23,8 @@ from app.enums import MobilityLevel
 from app.models import ItineraryItem, Tourist, User
 from app.routers.itineraries import get_my_itinerary
 from app.routers.places import avoids_pork, nearby_restrooms
-from app.schemas.assistant import AssistantChatIn, AssistantChatOut, PlaceCard
-from app.services.assistant_ai import AssistantUnavailable, ask
+from app.schemas.assistant import AssistantChatIn, AssistantChatOut, PlaceCard, TranslateIn, TranslateOut
+from app.services.assistant_ai import AssistantUnavailable, ask, ask_json
 from app.services.emergency import EmergencyServiceError, fetch_nearby_hospitals
 from app.services.tourapi import TourApiError, fetch_nearby_restaurants
 
@@ -142,3 +142,16 @@ def chat(data: AssistantChatIn, user: User = Depends(get_current_user), db: Sess
     except AssistantUnavailable:
         return AssistantChatOut(reply=BUSY_REPLY[data.language], places=cards)
     return AssistantChatOut(reply=answer.reply, korean_phrase=answer.korean_phrase, places=cards)
+
+
+@router.post("/translate", response_model=TranslateOut)
+def translate(data: TranslateIn, _: User = Depends(get_current_user)):
+    """The traveller's sentence in polite Korean, with its meaning back in their language to check.
+    A sentence that sounds like an emergency gets the fixed SOS sentence, without the AI."""
+    if is_emergency(data.text):
+        return TranslateOut(korean=SOS_PHRASE, meaning=SOS_PHRASE_MEANING[data.language], action="sos")
+    try:
+        found = ask_json(build_translate_prompt(data.text, data.language), parse_translation)
+    except AssistantUnavailable as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Translation is busy right now. Try again soon.") from exc
+    return TranslateOut(korean=found.korean, meaning=found.meaning)

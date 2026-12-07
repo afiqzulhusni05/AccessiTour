@@ -22,7 +22,7 @@ import TeamTripPage from "./pages/TeamTripPage";
 import AvailabilityPage from "./pages/AvailabilityPage";
 import LandingPage from "./pages/LandingPage";
 import TripsPage from "./pages/TripsPage";
-import AssistantPage from "./pages/AssistantPage";
+import QuickHelpPage from "./pages/QuickHelpPage";
 import type { AccountRole } from "./types";
 
 /** Shows `children` only to a signed-in account with one of `roles` (any role when omitted). */
@@ -84,7 +84,7 @@ export default function App() {
         <Route path="/earnings" element={<Private roles={["guide"]}><EarningsPage /></Private>} />
         <Route path="/trips" element={<Private><TripsPage /></Private>} />
         <Route path="/trips/:id" element={<Private><TripPage /></Private>} />
-        <Route path="/assistant" element={<Private roles={TOURIST}><AssistantPage /></Private>} />
+        <Route path="/assistant" element={<Private roles={TOURIST}><QuickHelpPage /></Private>} />
         <Route path="/guide/itinerary/:id" element={<OldGuideLink />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

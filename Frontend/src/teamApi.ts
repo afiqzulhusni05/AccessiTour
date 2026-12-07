@@ -460,7 +460,20 @@ export const nearbySights = (token: string, lat: number, lng: number, radiusM: n
 export const nearbyHospitals = (lat: number, lng: number) =>
   call<TeamEmergency>("GET", `/emergency/hospitals?${near(lat, lng)}&limit=5`, null);
 
-// ---------- AI assistant
+// ---------- Quick help: prayer places (Kakao Map) and "Translate my sentence into Korean"
+
+export interface TeamPrayerPlace {
+  name: string; kind: "Mosque" | "Prayer room"; address: string | null; phone: string | null;
+  latitude: number; longitude: number; distance_m: number; kakao_url: string | null;
+}
+/** Mosques and Muslim prayer rooms within 20 km, closest first. */
+export const nearbyPrayerPlaces = (token: string, lat: number, lng: number) =>
+  call<TeamPrayerPlace[]>("GET", `/places/prayer?${near(lat, lng)}&limit=5`, token);
+export interface TeamTranslation { korean: string; meaning: string; action: "sos" | null }
+export const translateToKorean = (token: string, text: string, language: "en" | "ms" | "ko") =>
+  call<TeamTranslation>("POST", "/assistant/translate", token, { text, language });
+
+// ---------- AI assistant (chat; no longer shown in the app, kept for the API)
 
 export interface TeamPlaceCard {
   kind: "restroom" | "restaurant" | "hospital"; name: string; distance_m: number | null;
