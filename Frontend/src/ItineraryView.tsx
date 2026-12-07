@@ -66,7 +66,7 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
     let live = true;
     // Translations from an earlier visit (kept on this device, per itinerary and language) show at once; each is
     // used only while its original text is unchanged. The server is asked only for what isn't covered yet.
-    const cacheKey = `accessitour-tr-${it.id}-${lang}`;
+    const cacheKey = `accessitour-tr2-${it.id}-${lang}`; // tr2: names romanized for non-Korean readers (older saves are ignored)
     type Saved = { items: Record<number, [string, string]>; names: Record<number, [string, string]> }; // id -> [original, translation]
     let saved: Saved = { items: {}, names: {} };
     try { saved = { ...saved, ...JSON.parse(localStorage.getItem(cacheKey) ?? "{}") }; } catch { /* nothing saved, or blocked */ }
