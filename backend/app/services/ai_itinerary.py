@@ -75,6 +75,38 @@ class GeneratedStops(
 
 
 # --------------------------------------------------
+# Mobility rules
+# --------------------------------------------------
+
+def mobility_instructions(mobility_level: str) -> str:
+    """The itinerary rules for the traveller's mobility level, as prompt text.
+
+    Wheelchair users get concrete rules (step-free places, no steep or stair-only areas, fewer stops,
+    time between them) and each stop ends with what the guide should check. Accessibility is never stated
+    as a fact: the guide confirms every stop before the itinerary can be approved."""
+    level = (mobility_level or "").upper()
+    if level == "WHEELCHAIR":
+        return """- The traveller uses a WHEELCHAIR. Plan every stop and every move between stops around that:
+  - Choose places that are usually reachable without steps: large modern museums and galleries,
+    department stores and malls, flat parks and riverside paths with paved walkways, and sights with
+    lifts. For palaces and other heritage sites, plan only the flat main courtyards.
+  - Do NOT include places that are steep, hilly, cobbled or reached mainly by stairs, for example
+    Bukchon Hanok Village, Ihwa Mural Village, Gamcheon Culture Village, Haedong Yonggungsa,
+    the Seongsan Ilchulbong summit, hiking trails, mountain temples, or walking up Namsan.
+  - Plan at most 4 stops a day and leave at least 30 minutes between stops for travel.
+  - Prefer moving by taxi (Korea has wheelchair-accessible call taxis) or by subway stations with lifts,
+    not long walks.
+  - End each stop's activity with one short sentence starting "Access check:" saying what the guide
+    should confirm there (e.g. step-free entrance, lift to the upper floor, accessible toilet).
+    Say it as something to check, never as a fact."""
+    if level == "SLOW_WALK":
+        return """- The traveller walks slowly. Avoid unnecessary long walks, steep routes,
+  excessive stairs and overly packed schedules; leave time to rest between stops.
+- Do not add wheelchair-specific considerations."""
+    return "- The traveller has no mobility needs. Do not add wheelchair-specific considerations."
+
+
+# --------------------------------------------------
 # AI place-name rules
 # --------------------------------------------------
 
@@ -799,12 +831,7 @@ ITINERARY RULES
 - Respect the mobility level:
   {mobility_level}.
 
-- If mobility_level is SLOW_WALK:
-  avoid unnecessary long walks, steep routes,
-  excessive stairs and overly packed schedules.
-
-- Only include wheelchair-specific considerations when
-  mobility_level is WHEELCHAIR.
+{mobility_instructions(mobility_level)}
 
 - Respect all dietary requirements:
   {dietary_text}.
