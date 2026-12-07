@@ -4,6 +4,7 @@ import { teamToken } from "./api";
 import Avatar from "./Avatar";
 import GuideCalendar from "./GuideCalendar";
 import * as team from "./teamApi";
+import { translateReason } from "./reasons";
 
 /** Free on only some days of the stay, so the guide can't be requested for it. */
 export const isPartly = (m: team.TeamMatch) => m.breakdown.some((f) => f.factor === "availability" && f.score < 1);
@@ -124,12 +125,12 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
         {m.breakdown.map((f) => (
           <li key={f.factor} className={f.score >= 0.99 ? "good" : "weak"}>
             <span aria-hidden="true">{f.score >= 0.99 ? "✓" : "–"}</span>
-            <span><strong>{t(`tfactor.${f.factor}`)}:</strong> {f.reason}</span>
+            <span><strong>{t(`tfactor.${f.factor}`)}:</strong> {translateReason(f.reason, t)}</span>
           </li>
         ))}
       </ul>
       {partly && <><p className="warn">{t("teamtrip.partly")}</p><GuideCalendar guide={g} seg={seg} /></>}
-      {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: missedNeeds(m)!.reason })}</p>}
+      {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: translateReason(missedNeeds(m)!.reason, t) })}</p>}
 
       <footer className="gd-foot">
         <label className="gd-check">
@@ -176,7 +177,7 @@ export function GuideCompare({ matches, seg, busy, onRequest, onClose, onView, o
       const x = m.breakdown.find((b) => b.factor === f);
       return x ? (
         <span className={"gc-factor " + (x.score >= 0.99 ? "gc-yes" : "gc-weak")}>
-          <span aria-hidden="true">{x.score >= 0.99 ? "✓" : "–"}</span><span className="gc-reason">{x.reason}</span>
+          <span aria-hidden="true">{x.score >= 0.99 ? "✓" : "–"}</span><span className="gc-reason">{translateReason(x.reason, t)}</span>
         </span>
       ) : null;
     }]),

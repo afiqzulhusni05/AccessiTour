@@ -6,6 +6,7 @@ import BookingList from "../BookingList";
 import ItineraryView from "../ItineraryView";
 import { segmentCities, stayDays } from "../multiCity";
 import { dateRange, guideHours, madeAt } from "../dates";
+import { translateReason } from "../reasons";
 import { summarize } from "../progress";
 import * as team from "../teamApi";
 import TripProgress from "../TripProgress";
@@ -288,7 +289,7 @@ export default function TeamTripPage() {
                           {m.breakdown.map((f) => (
                             <li key={f.factor} className={f.score >= 0.99 ? "good" : "weak"}>
                               <span aria-hidden="true">{f.score >= 0.99 ? "✓" : "–"}</span>
-                              <span><strong>{t(`tfactor.${f.factor}`)}:</strong> {f.reason}</span>
+                              <span><strong>{t(`tfactor.${f.factor}`)}:</strong> {translateReason(f.reason, t)}</span>
                             </li>
                           ))}
                         </ul>
@@ -297,7 +298,7 @@ export default function TeamTripPage() {
                         )}
                         {partly && <p className="warn">{t("teamtrip.partly")}</p>}
                         {/* bookable, but e.g. a male guide for someone who asked for a woman: say so plainly */}
-                        {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: missedNeeds(m)!.reason })}</p>}
+                        {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: translateReason(missedNeeds(m)!.reason, t) })}</p>}
                         {partly && (() => {
                           const key = `${seg.id}:${m.guide.id}`;
                           const open = calFor === key;
@@ -357,7 +358,7 @@ export default function TeamTripPage() {
             {found && found.excluded.length > 0 && (
               <details className="excluded">
                 <summary>{t("teamtrip.excluded", { count: found.excluded.length })}</summary>
-                <ul>{found.excluded.map((x) => <li key={x.guide_id}><strong>{x.full_name}</strong>: {x.reason}</li>)}</ul>
+                <ul>{found.excluded.map((x) => <li key={x.guide_id}><strong>{x.full_name}</strong>: {translateReason(x.reason, t)}</li>)}</ul>
               </details>
             )}
             <p className="footnote">{t("teamtrip.scoreNote")}</p>
