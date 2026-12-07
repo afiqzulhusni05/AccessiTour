@@ -40,3 +40,14 @@ class SightRead(BaseModel):
     distance_m: int | None
     image_url: str | None
     thumbnail_url: str | None
+
+
+class PrayerPlaceRead(BaseModel):
+    name: str  # as Kakao Map has it, usually Korean
+    kind: str  # Mosque or Prayer room
+    address: str | None
+    phone: str | None
+    latitude: float
+    longitude: float
+    distance_m: int
+    kakao_url: str | None

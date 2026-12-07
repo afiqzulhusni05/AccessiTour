@@ -325,7 +325,30 @@ export const getNearbyRestrooms = (lat: number, lng: number, accessibleOnly: boo
 export const getNearbyRestaurants = (lat: number, lng: number) => authed((tok) => team.nearbyRestaurants(tok, lat, lng));
 export const getNearbyHospitals = (lat: number, lng: number) => team.nearbyHospitals(lat, lng);
 
-// ---------- AI assistant
+// ---------- Quick help
+
+export type { TeamPrayerPlace as PrayerPlace, TeamTranslation as Translation, TeamItem as NextStop } from "./teamApi";
+export const getPrayerPlaces = (lat: number, lng: number) => authed((tok) => team.nearbyPrayerPlaces(tok, lat, lng));
+export const translateToKorean = (text: string, language: "en" | "ms" | "ko") =>
+  authed((tok) => team.translateToKorean(tok, text, language));
+
+/** The next stops still to visit (today on, in Korea), from the tourist's earliest trip that hasn't ended. */
+export const nextStops = () => authed(async (tok): Promise<team.TeamItem[]> => {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" }); // YYYY-MM-DD
+  const trips = (await team.listItineraries(tok).catch((e) => noneIfMissing(e, [] as team.TeamItinerarySummary[])))
+    .filter((x) => x.end_date >= today)
+    .sort((a, b) => a.start_date.localeCompare(b.start_date));
+  for (const summary of trips) {
+    const it = await team.getItinerary(tok, summary.id);
+    const left = it.items
+      .filter((i) => i.date >= today && i.progress !== "VISITED" && i.progress !== "SKIPPED")
+      .sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time));
+    if (left.length) return left.slice(0, 5);
+  }
+  return [];
+});
+
+// ---------- AI assistant (chat; no longer shown in the app)
 
 export type { TeamPlaceCard as PlaceCard, TeamAssistantReply as AssistantReply, TeamAssistantAsk as AssistantAsk } from "./teamApi";
 export const askAssistant = (body: team.TeamAssistantAsk) => authed((tok) => team.askAssistant(tok, body));

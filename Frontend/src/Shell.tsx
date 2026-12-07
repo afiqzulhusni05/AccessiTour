@@ -16,6 +16,7 @@ const ICONS = {
   calendar: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM16 3v4M8 3v4M4 10h16",
   wallet: "M4 7a2 2 0 0 1 2-2h11v3M4 7v11a2 2 0 0 0 2 2h14V8H6a2 2 0 0 1-2-1zM16 14h1.5",
   chat: "M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12zM8.5 12h.01M12 12h.01M15.5 12h.01",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6",
   logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
 };
 
@@ -31,7 +32,7 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
 const MENU: Record<AccountRole, [string, string, keyof typeof ICONS, boolean][]> = {
   tourist: [
     ["/", "nav.dashboard", "home", true], ["/plan", "nav.plan", "plus", false], ["/bookings", "nav.bookings", "calendar", false],
-    ["/trips", "nav.trips", "map", false], ["/assistant", "nav.assistant", "chat", false], ["/profile", "nav.profile", "user", false],
+    ["/trips", "nav.trips", "map", false], ["/assistant", "nav.assistant", "help", false], ["/profile", "nav.profile", "user", false],
   ],
   guide: [
     ["/", "nav.dashboard", "home", true], ["/bookings", "nav.requests", "calendar", false],
