@@ -428,7 +428,7 @@ export const requestAiDraft = (token: string, id: number) => call<TeamItinerary>
 export const approve = (token: string, id: number) => call<TeamItinerary>("POST", `${IT}/${id}/approve`, token);
 /** The stops' descriptions in `language` (stop id -> text); nothing is saved. Needs feature/translate-itinerary-backend. */
 export const translateItinerary = (token: string, id: number, language: string) =>
-  call<{ language: string; items: Record<string, string> }>("POST", `${IT}/${id}/translate`, token, { language });
+  call<{ language: string; items: Record<string, string>; names?: Record<string, string> }>("POST", `${IT}/${id}/translate`, token, { language });
 
 // ---------- help near a point (restrooms, restaurants, emergency hospitals)
 

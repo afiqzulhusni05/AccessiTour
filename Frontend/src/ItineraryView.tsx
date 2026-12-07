@@ -57,15 +57,16 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
   const ORIGINAL_KEY = "accessitour-show-original";
   const [translateOn, setTranslateOn] = useState(() => { try { return localStorage.getItem(ORIGINAL_KEY) !== "1"; } catch { return true; } });
   const [translated, setTranslated] = useState<Record<number, string>>({});
+  const [translatedNames, setTranslatedNames] = useState<Record<number, string>>({});
   const [transState, setTransState] = useState<"idle" | "busy" | "unavailable" | "failed">("idle");
   const lang = i18n.language.split("-")[0];
-  const textsKey = it.items.map((i) => `${i.id}:${i.activity}`).join("|"); // re-translate only when a description changes
+  const textsKey = it.items.map((i) => `${i.id}:${i.place_name}:${i.activity}`).join("|"); // re-translate only when a description changes
   useEffect(() => {
     if (!translateOn || it.items.length === 0) return;
     let live = true;
     setTransState("busy");
     translateItinerary(it.id, lang)
-      .then((r) => { if (live) { setTranslated(r); setTransState("idle"); } })
+      .then((r) => { if (live) { setTranslated(r.items); setTranslatedNames(r.names); setTransState("idle"); } })
       .catch((e) => live && setTransState(e instanceof ApiError && (e.status === 404 || e.status === 405) ? "unavailable" : "failed"));
     return () => { live = false; };
   }, [translateOn, lang, it.id, textsKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -266,7 +267,7 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
         <p className="translatebar muted">
           {translateOn && transState === "busy" && <span role="status">🌐 {t("collab.translate_busy")}</span>}
           {translateOn && transState === "failed" && <span role="status">{t("collab.translate_failed")}</span>}
-          {(!translateOn || it.items.some((i) => translated[i.id] && translated[i.id] !== i.activity)) && (
+          {(!translateOn || it.items.some((i) => (translated[i.id] && translated[i.id] !== i.activity) || (translatedNames[i.id] && translatedNames[i.id] !== i.place_name))) && (
             <button type="button" className="textlink" aria-pressed={!translateOn} onClick={toggleTranslate}>
               {translateOn ? t("collab.showOriginal") : t("collab.translateTo", { lang: t(`lang.${lang}`) })}
             </button>
@@ -349,7 +350,7 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
             <ol className="stops">
               {items.map((item, n) => (show !== "all" && item.progress !== show) ? null : (
                 <Stop
-                  key={item.id} item={item} shownActivity={translateOn ? translated[item.id] : undefined} next={items[n + 1]} near={t(`region.${it.trip.region}`)} accessNeeds={it.trip.mobility !== "normal"} days={it.days} editable={editable} isGuide={role === "guide"} canComment={role !== null} busy={busy}
+                  key={item.id} item={item} shownActivity={translateOn ? translated[item.id] : undefined} shownName={translateOn ? translatedNames[item.id] : undefined} next={items[n + 1]} near={t(`region.${it.trip.region}`)} accessNeeds={it.trip.mobility !== "normal"} days={it.days} editable={editable} isGuide={role === "guide"} canComment={role !== null} busy={busy}
                   onSave={(f, version) => run(() => updateStop(it, { ...item, version }, f))}
                   onDelete={() => run(() => deleteStop(it, item.id))}
                   onCheck={() => run(() => updateStop(it, item, { accessibility_checked: true }))}

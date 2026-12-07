@@ -265,8 +265,11 @@ export const sendMessage = (it: Itinerary, body: string) => authed(async (tok) =
 export const requestAiDraft = (it: Itinerary) => authed(async (tok) => toItinerary(await team.requestAiDraft(tok, it.id)));
 export const approveItinerary = (it: Itinerary) => authed(async (tok) => toItinerary(await team.approve(tok, it.id)));
 /** The stops' descriptions in another language, by stop id. */
-export const translateItinerary = (id: number, language: string) =>
-  authed(async (tok) => Object.fromEntries(Object.entries((await team.translateItinerary(tok, id, language)).items).map(([k, v]) => [Number(k), v])) as Record<number, string>);
+export const translateItinerary = (id: number, language: string) => authed(async (tok) => {
+  const r = await team.translateItinerary(tok, id, language);
+  const byId = (m: Record<string, string> = {}) => Object.fromEntries(Object.entries(m).map(([k, v]) => [Number(k), v])) as Record<number, string>;
+  return { items: byId(r.items), names: byId(r.names) }; // names: missing on servers before feature/translate-place-names
+});
 
 // ---------- map: OpenStreetMap, straight from the browser
 
