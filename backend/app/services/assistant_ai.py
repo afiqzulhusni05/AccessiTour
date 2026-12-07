@@ -9,6 +9,9 @@ import logging
 
 import requests
 
+from collections.abc import Callable
+from typing import TypeVar
+
 from app.assistant_rules import AssistantAnswer, parse_answer
 from app.config import settings
 from app.services.ai_itinerary import BAZE_BASE_URL, BAZE_MODEL, get_client
@@ -67,11 +70,19 @@ def ask_gemini(prompt: str, image: tuple[bytes, str] | None) -> str:
     return result.text
 
 
-def ask(prompt: str, image: tuple[bytes, str] | None = None) -> AssistantAnswer:
-    """The assistant's answer from the first provider that gives a readable one."""
+T = TypeVar("T")
+
+
+def ask_json(prompt: str, parse: Callable[[str], T], image: tuple[bytes, str] | None = None) -> T:
+    """The answer from the first provider whose reply `parse` can read."""
     for name, provider in (("GPT-6 Luna", ask_baze), ("Gemini", ask_gemini)):
         try:
-            return parse_answer(provider(prompt, image))
+            return parse(provider(prompt, image))
         except Exception as error:  # any failure: try the next provider
             logger.warning("Assistant: %s failed (%s)", name, error)
     raise AssistantUnavailable("No AI provider answered.")
+
+
+def ask(prompt: str, image: tuple[bytes, str] | None = None) -> AssistantAnswer:
+    """The assistant's answer from the first provider that gives a readable one."""
+    return ask_json(prompt, parse_answer, image)

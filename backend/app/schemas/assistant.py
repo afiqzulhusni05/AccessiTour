@@ -39,3 +39,16 @@ class AssistantChatOut(BaseModel):
     action: Literal["sos"] | None = None
     # The places the answer is based on, for the app to show as cards or on the map.
     places: list[PlaceCard] = []
+
+
+class TranslateIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    language: Literal["en", "ms", "ko"] = "en"  # the traveller's language, for the meaning line
+
+
+class TranslateOut(BaseModel):
+    korean: str
+    # The Korean put back into the traveller's language, so they can check it before showing it.
+    meaning: str
+    # "sos": the sentence sounds like an emergency; the app should open SOS too.
+    action: Literal["sos"] | None = None

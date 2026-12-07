@@ -1,5 +1,5 @@
 """Useful places near a point, for the trip map: public restrooms, and
-restaurants and sights to visit (TourAPI). Emergency hospitals are in routers/emergency.py."""
+restaurants and sights to visit (TourAPI), and mosques and prayer rooms (Kakao Map). Emergency hospitals are in routers/emergency.py."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -10,7 +10,8 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models import PublicRestroom, Tourist, User
 from app.places import bounding_box, distance_m
-from app.schemas.places import RestaurantRead, RestroomRead, SightRead
+from app.schemas.places import PrayerPlaceRead, RestaurantRead, RestroomRead, SightRead
+from app.services.prayer_places import PrayerSearchError, fetch_prayer_places
 from app.services.tourapi import TourApiError, fetch_nearby_restaurants, fetch_nearby_sights
 
 router = APIRouter(prefix="/api/v1/places", tags=["places"])
@@ -112,3 +113,25 @@ def nearby_sights(
     except TourApiError as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
     return [SightRead(**s) for s in found]
+
+
+@router.get("/prayer", response_model=list[PrayerPlaceRead])
+def nearby_prayer_places(
+    lat: float = Query(ge=-90, le=90),
+    lng: float = Query(ge=-180, le=180),
+    radius_m: int = Query(default=20000, ge=500, le=20000),
+    limit: int = Query(default=5, ge=1, le=15),
+    _: User = Depends(get_current_user),
+):
+    """Mosques and Muslim prayer rooms near (lat, lng) from Kakao Map, closest first.
+    Only places that are clearly Muslim by name or category; church prayer rooms are left out."""
+    if not settings.kakao_rest_api_key:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Prayer place search is not set up (KAKAO_REST_API_KEY missing).",
+        )
+    try:
+        found = fetch_prayer_places(settings.kakao_rest_api_key, lat, lng, radius_m, limit)
+    except PrayerSearchError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    return [PrayerPlaceRead(**p) for p in found]
