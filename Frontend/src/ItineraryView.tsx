@@ -64,10 +64,31 @@ export default function ItineraryView({ itinerary: it, onChange, role, progressT
   useEffect(() => {
     if (!translateOn || it.items.length === 0) return;
     let live = true;
-    setTransState("busy");
+    // Translations from an earlier visit (kept on this device, per itinerary and language) show at once; each is
+    // used only while its original text is unchanged. The server is asked only for what isn't covered yet.
+    const cacheKey = `accessitour-tr-${it.id}-${lang}`;
+    type Saved = { items: Record<number, [string, string]>; names: Record<number, [string, string]> }; // id -> [original, translation]
+    let saved: Saved = { items: {}, names: {} };
+    try { saved = { ...saved, ...JSON.parse(localStorage.getItem(cacheKey) ?? "{}") }; } catch { /* nothing saved, or blocked */ }
+    const fromCache = (m: Record<number, [string, string]>, original: (i: ItineraryItem) => string) =>
+      Object.fromEntries(it.items.filter((i) => m[i.id]?.[0] === original(i)).map((i) => [i.id, m[i.id][1]]));
+    const items = fromCache(saved.items, (i) => i.activity), names = fromCache(saved.names, (i) => i.place_name);
+    setTranslated(items);
+    setTranslatedNames(names);
+    const covered = it.items.every((i) => (!i.activity || i.id in items) && (!i.place_name || i.id in names));
+    if (covered) { setTransState("idle"); return; }
+    if (Object.keys(items).length === 0) setTransState("busy"); // with something already shown, update quietly
     translateItinerary(it.id, lang)
-      .then((r) => { if (live) { setTranslated(r.items); setTranslatedNames(r.names); setTransState("idle"); } })
-      .catch((e) => live && setTransState(e instanceof ApiError && (e.status === 404 || e.status === 405) ? "unavailable" : "failed"));
+      .then((r) => {
+        if (!live) return;
+        setTranslated(r.items);
+        setTranslatedNames(r.names);
+        setTransState("idle");
+        const pairs = (m: Record<number, string>, original: (i: ItineraryItem) => string) =>
+          Object.fromEntries(it.items.filter((i) => m[i.id]).map((i) => [i.id, [original(i), m[i.id]]]));
+        try { localStorage.setItem(cacheKey, JSON.stringify({ items: pairs(r.items, (i) => i.activity), names: pairs(r.names, (i) => i.place_name) })); } catch { /* full or blocked */ }
+      })
+      .catch((e) => live && setTransState(e instanceof ApiError && (e.status === 404 || e.status === 405) ? "unavailable" : Object.keys(items).length ? "idle" : "failed"));
     return () => { live = false; };
   }, [translateOn, lang, it.id, textsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleTranslate = () => {
