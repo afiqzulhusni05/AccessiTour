@@ -483,6 +483,8 @@ const en = {
     hoursRange: "Takes {{min}} to {{max}} hour bookings, you asked for {{asked}}", groupSize: "Takes groups of up to {{max}}, you asked for {{asked}}",
     notFreeHours: "Not free {{start}} to {{end}} on {{day}}", notFreeDay: "Not free for a full day ({{hours}}+ hours) on your dates",
   },
+  osmCuisine: { pakistani: "Pakistani", indian: "Indian", turkish: "Turkish", arab: "Arab", middle_eastern: "Middle Eastern", kebab: "Kebab", malaysian: "Malaysian", indonesian: "Indonesian", thai: "Thai", vietnamese: "Vietnamese", italian: "Italian", pizza: "Pizza", burger: "Burgers", chicken: "Chicken", fried_chicken: "Fried chicken", coffee_shop: "Coffee", bakery: "Bakery", dessert: "Desserts", noodle: "Noodles", ramen: "Ramen", sushi: "Sushi", barbecue: "Barbecue", international: "International", asian: "Asian", american: "American", mexican: "Mexican", french: "French", uzbek: "Uzbek", russian: "Russian", nepalese: "Nepalese", regional: "Local food" },
+  osmKind: { museum: "Visit the museum", gallery: "See the gallery", market: "Browse the market and try local food", viewpoint: "Take in the view", park: "Walk in the park", themePark: "Spend time at the theme park", zoo: "Visit the zoo", aquarium: "Visit the aquarium", historic: "See this historic site", attraction: "Visit this local attraction" },
   home: {
     morning: "Good morning, {{name}}", afternoon: "Good afternoon, {{name}}", evening: "Good evening, {{name}}",
     status: { needsGuide: "⚠ Needs a guide", awaitingGuide: "⏳ Awaiting guide's reply", awaitingPayment: "💳 Awaiting payment", awaitingConfirmation: "📝 Awaiting confirmation", confirmed: "✓ Confirmed" },
@@ -1058,6 +1060,8 @@ const ko: typeof en = {
     hoursRange: "{{min}}~{{max}}시간만 가능 (요청 {{asked}}시간)", groupSize: "최대 {{max}}명까지 가능 (요청 {{asked}}명)",
     notFreeHours: "{{day}} {{start}}~{{end}} 불가", notFreeDay: "요청한 날짜에 하루 종일({{hours}}시간 이상) 가능하지 않음",
   },
+  osmCuisine: { pakistani: "파키스탄 음식", indian: "인도 음식", turkish: "튀르키예 음식", arab: "아랍 음식", middle_eastern: "중동 음식", kebab: "케밥", malaysian: "말레이시아 음식", indonesian: "인도네시아 음식", thai: "태국 음식", vietnamese: "베트남 음식", italian: "이탈리아 음식", pizza: "피자", burger: "버거", chicken: "치킨", fried_chicken: "프라이드치킨", coffee_shop: "커피", bakery: "베이커리", dessert: "디저트", noodle: "국수", ramen: "라멘", sushi: "초밥", barbecue: "바비큐", international: "세계 음식", asian: "아시아 음식", american: "미국 음식", mexican: "멕시코 음식", french: "프랑스 음식", uzbek: "우즈베크 음식", russian: "러시아 음식", nepalese: "네팔 음식", regional: "향토 음식" },
+  osmKind: { museum: "박물관 관람", gallery: "갤러리 관람", market: "시장을 둘러보며 현지 음식 맛보기", viewpoint: "전망 감상하기", park: "공원 산책", themePark: "테마파크에서 시간 보내기", zoo: "동물원 방문", aquarium: "아쿠아리움 방문", historic: "역사 유적 둘러보기", attraction: "현지 명소 방문" },
   home: {
     morning: "좋은 아침이에요, {{name}}님", afternoon: "안녕하세요, {{name}}님", evening: "좋은 저녁이에요, {{name}}님",
     status: { needsGuide: "⚠ 가이드 필요", awaitingGuide: "⏳ 가이드 답변 대기", awaitingPayment: "💳 결제 대기", awaitingConfirmation: "📝 확정 대기", confirmed: "✓ 확정됨" },
@@ -1607,6 +1611,8 @@ const ms: DeepPartial<typeof en> = {
     hoursRange: "Menerima tempahan {{min}} hingga {{max}} jam, anda minta {{asked}}", groupSize: "Menerima kumpulan sehingga {{max}} orang, anda minta {{asked}}",
     notFreeHours: "Tidak lapang {{start}} hingga {{end}} pada {{day}}", notFreeDay: "Tidak lapang sehari penuh ({{hours}}+ jam) pada tarikh anda",
   },
+  osmCuisine: { pakistani: "Masakan Pakistan", indian: "Masakan India", turkish: "Masakan Turki", arab: "Masakan Arab", middle_eastern: "Masakan Timur Tengah", kebab: "Kebab", malaysian: "Masakan Malaysia", indonesian: "Masakan Indonesia", thai: "Masakan Thai", vietnamese: "Masakan Vietnam", italian: "Masakan Itali", pizza: "Piza", burger: "Burger", chicken: "Ayam", fried_chicken: "Ayam goreng", coffee_shop: "Kopi", bakery: "Bakeri", dessert: "Pencuci mulut", noodle: "Mi", ramen: "Ramen", sushi: "Sushi", barbecue: "Barbeku", international: "Antarabangsa", asian: "Masakan Asia", american: "Masakan Amerika", mexican: "Masakan Mexico", french: "Masakan Perancis", uzbek: "Masakan Uzbekistan", russian: "Masakan Rusia", nepalese: "Masakan Nepal", regional: "Masakan tempatan" },
+  osmKind: { museum: "Lawati muzium", gallery: "Lihat galeri", market: "Jelajah pasar dan cuba makanan tempatan", viewpoint: "Nikmati pemandangan", park: "Berjalan di taman", themePark: "Luangkan masa di taman tema", zoo: "Lawati zoo", aquarium: "Lawati akuarium", historic: "Lihat tapak bersejarah ini", attraction: "Lawati tarikan tempatan ini" },
   home: {
     morning: "Selamat pagi, {{name}}", afternoon: "Selamat petang, {{name}}", evening: "Selamat malam, {{name}}",
     status: { needsGuide: "⚠ Perlukan pemandu", awaitingGuide: "⏳ Menunggu jawapan pemandu", awaitingPayment: "💳 Menunggu bayaran", awaitingConfirmation: "📝 Menunggu pengesahan", confirmed: "✓ Disahkan" },

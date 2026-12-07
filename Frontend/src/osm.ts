@@ -42,21 +42,23 @@ async function fetchOsm(query: string): Promise<OsmElement[] | null> {
 
 const position = (el: OsmElement) => (el.lat !== undefined ? { lat: el.lat, lon: el.lon! } : el.center);
 /** `name` is the local (Korean) name; other languages fall back to English before it. */
-const nameIn = (tags: Record<string, string>, lang: string) =>
+/** The name in the app's language: name:<lang>, else (outside Korean) the English name, else the main name,
+ * which in Korea is usually the Korean one. Saved with the stop, so it is the reader's language at the time. */
+export const nameIn = (tags: Record<string, string>, lang = i18n.language.split("-")[0]) =>
   tags[`name:${lang}`] || (lang === "ko" ? undefined : tags["name:en"]) || tags.name;
 
-// (tag, value or null for any) -> (matching interests, what to do there). First match wins.
+// (tag, value or null for any) -> (matching interests, what to do there: osmKind.* in i18n). First match wins.
 const KINDS: [string, string | null, string[], string][] = [
-  ["tourism", "museum", ["history", "culture"], "Visit the museum"],
-  ["tourism", "gallery", ["culture"], "See the gallery"],
-  ["amenity", "marketplace", ["food"], "Browse the market and try local food"],
-  ["tourism", "viewpoint", ["nature"], "Take in the view"],
-  ["leisure", "park", ["nature"], "Walk in the park"],
-  ["tourism", "theme_park", [], "Spend time at the theme park"],
-  ["tourism", "zoo", ["nature"], "Visit the zoo"],
-  ["tourism", "aquarium", ["nature"], "Visit the aquarium"],
-  ["historic", null, ["history", "culture"], "See this historic site"],
-  ["tourism", "attraction", ["culture"], "Visit this local attraction"],
+  ["tourism", "museum", ["history", "culture"], "museum"],
+  ["tourism", "gallery", ["culture"], "gallery"],
+  ["amenity", "marketplace", ["food"], "market"],
+  ["tourism", "viewpoint", ["nature"], "viewpoint"],
+  ["leisure", "park", ["nature"], "park"],
+  ["tourism", "theme_park", [], "themePark"],
+  ["tourism", "zoo", ["nature"], "zoo"],
+  ["tourism", "aquarium", ["nature"], "aquarium"],
+  ["historic", null, ["history", "culture"], "historic"],
+  ["tourism", "attraction", ["culture"], "attraction"],
 ];
 
 /** Places to add in the part of the map in view: well-known ones and the traveller's interests first. */
@@ -77,12 +79,12 @@ export async function nearbyPlaces(it: Itinerary, b: Bounds): Promise<Recommenda
     const tags = el.tags ?? {};
     const pos = position(el);
     const kind = KINDS.find(([tag, value]) => tag in tags && (value === null || tags[tag] === value));
-    const name = nameIn(tags, p.languages[0]);
+    const name = nameIn(tags);
     if (!kind || !name || !pos) continue;
     if (p.mobility === "wheelchair" && tags.wheelchair === "no") continue;
     let score = 2 * Number("wikidata" in tags || "wikipedia" in tags) + kind[2].filter((x) => wanted.has(x)).length;
     if (p.mobility !== "normal" && tags.wheelchair === "yes") score += 1;
-    if (!scored.has(name) || score > scored.get(name)![0]) scored.set(name, [score, { place_name: name, activity: kind[3], lat: pos.lat, lng: pos.lon }]);
+    if (!scored.has(name) || score > scored.get(name)![0]) scored.set(name, [score, { place_name: name, activity: i18n.t(`osmKind.${kind[3]}`), lat: pos.lat, lng: pos.lon }]);
   }
   const taken = new Set(it.items.map((i) => i.place_name.toLowerCase()));
   const places = [...scored.values()].sort((a, c) => c[0] - a[0]).map(([, r]) => r)
@@ -153,7 +155,7 @@ export async function mealOptions(
   for (const el of elements) {
     const tags = el.tags ?? {};
     const pos = position(el);
-    const name = nameIn(tags, p.languages[0]);
+    const name = nameIn(tags);
     if (!name || !pos) continue;
     if (p.mobility === "wheelchair" && tags.wheelchair === "no") continue;
     const kinds = (tags.cuisine ?? "").split(";").filter(Boolean).slice(0, 2).map((c) => c.replace(/_/g, " "));
@@ -164,7 +166,11 @@ export async function mealOptions(
     const dist = km(anchor.lat, anchor.lng, pos.lat, pos.lon);
     // written once, in the app's language at the time (it is stored with the stop): known cuisine and diet words
     // are translated, others (e.g. "pakistani" from OpenStreetMap) are kept as they are
-    const word = (k: string) => (i18n.exists(`meal.cuisines.${k}`) ? i18n.t(`meal.cuisines.${k}`) : i18n.exists(`diet.${k}`) ? i18n.t(`diet.${k}`) : k);
+    const word = (k: string) => {
+      const key = k.trim().toLowerCase().replace(/ /g, "_");
+      for (const ns of ["meal.cuisines", "osmCuisine", "diet"]) if (i18n.exists(`${ns}.${key}`)) return i18n.t(`${ns}.${key}`);
+      return k;
+    };
     let activity = i18n.t(`meal.${meal}`) + (kinds.length ? `: ${kinds.map(word).join(", ")}` : "");
     if (dist >= 1) activity += ` · ${i18n.t("meal.fromPrevious", { km: dist.toFixed(1) })}`;
     if (!found.has(name) || dist < found.get(name)![0]) found.set(name, [dist, { place_name: name, activity, lat: pos.lat, lng: pos.lon }]);
