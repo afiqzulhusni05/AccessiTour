@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from app.translate_rules import TranslationCache, build_name_prompt, build_prompt, parse_translations
+from app.translate_rules import TranslationCache, run_parallel, build_name_prompt, build_prompt, parse_translations
 
 
 def test_the_prompt_names_the_language_and_carries_every_description():
@@ -42,3 +42,17 @@ def test_names_ask_for_the_official_local_name_not_a_literal_translation():
     prompt = build_name_prompt({3: "Gyeongbokgung Palace"}, "ko")
     assert "Korean" in prompt and "official" in prompt and "경복궁" in prompt
     assert json.loads(prompt[prompt.rindex("\n\n") + 2:]) == {"3": "Gyeongbokgung Palace"}
+
+
+def test_requests_run_at_the_same_time_and_are_gathered_by_kind():
+    import time
+
+    def slow_ask(prompt, ids):
+        time.sleep(0.3)  # like waiting for the AI
+        return {i: f"{prompt}-{i}" for i in ids}
+
+    started = time.monotonic()
+    out = run_parallel([("items", "a", {1, 2}), ("names", "n", {1}), ("items", "b", {3})], slow_ask)
+    assert time.monotonic() - started < 0.6  # three 0.3 s requests together, not 0.9 s one after another
+    assert out == {"items": {1: "a-1", 2: "a-2", 3: "b-3"}, "names": {1: "n-1"}}
+    assert run_parallel([], slow_ask) == {}

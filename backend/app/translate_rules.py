@@ -3,6 +3,9 @@ No database or network here, so it can be tested on its own (tests/test_translat
 
 import hashlib
 import json
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 
 LANGUAGES = {
     "en": "English", "ko": "Korean", "ms": "Malay", "ja": "Japanese",
@@ -10,6 +13,7 @@ LANGUAGES = {
 }
 BATCH = 40  # descriptions per AI request
 CACHE_LIMIT = 5000
+MAX_PARALLEL = 4  # AI requests at the same time (descriptions and names, and batches of a long itinerary)
 
 
 def build_prompt(texts: dict[int, str], language: str) -> str:
@@ -68,15 +72,35 @@ class TranslationCache:
     def __init__(self, limit: int = CACHE_LIMIT):
         self.limit = limit
         self._data: dict[str, str] = {}
+        self._lock = threading.Lock()  # requests are answered in parallel
 
     @staticmethod
     def _key(language: str, text: str) -> str:
         return language + ":" + hashlib.sha1(text.encode("utf-8")).hexdigest()
 
     def get(self, language: str, text: str) -> str | None:
-        return self._data.get(self._key(language, text))
+        with self._lock:
+            return self._data.get(self._key(language, text))
 
     def put(self, language: str, text: str, translation: str) -> None:
-        if len(self._data) >= self.limit:
-            self._data.pop(next(iter(self._data)))  # forget the oldest
-        self._data[self._key(language, text)] = translation
+        with self._lock:
+            if len(self._data) >= self.limit:
+                self._data.pop(next(iter(self._data)))  # forget the oldest
+            self._data[self._key(language, text)] = translation
+
+
+# One AI request: (what it is, e.g. "items", the prompt, the ids it covers)
+Job = tuple[str, str, set[int]]
+
+
+def run_parallel(jobs: list[Job], ask: Callable[[str, set[int]], dict[int, str]]) -> dict[str, dict[int, str]]:
+    """Answers every job at the same time (up to MAX_PARALLEL) and gathers the results by kind. If any request
+    fails, its error is raised once all have finished."""
+    out: dict[str, dict[int, str]] = {}
+    if not jobs:
+        return out
+    with ThreadPoolExecutor(max_workers=min(MAX_PARALLEL, len(jobs))) as pool:
+        futures = [(kind, pool.submit(ask, prompt, ids)) for kind, prompt, ids in jobs]
+        for kind, future in futures:
+            out.setdefault(kind, {}).update(future.result())
+    return out
