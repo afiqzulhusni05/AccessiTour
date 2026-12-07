@@ -44,6 +44,14 @@ const position = (el: OsmElement) => (el.lat !== undefined ? { lat: el.lat, lon:
 /** `name` is the local (Korean) name; other languages fall back to English before it. */
 /** The name in the app's language: name:<lang>, else (outside Korean) the English name, else the main name,
  * which in Korea is usually the Korean one. Saved with the stop, so it is the reader's language at the time. */
+/**
+ * A suggestion's `activity` worked out each time it is read, so the list follows the app language when it is
+ * switched, and a stop added from it is saved in the language in use at that moment ({...r} reads it then).
+ */
+function described(place: Omit<Recommendation, "activity">, describe: () => string): Recommendation {
+  return Object.defineProperty({ ...place }, "activity", { get: describe, enumerable: true }) as Recommendation;
+}
+
 export const nameIn = (tags: Record<string, string>, lang = i18n.language.split("-")[0]) =>
   tags[`name:${lang}`] || (lang === "ko" ? undefined : tags["name:en"]) || tags.name;
 
@@ -84,7 +92,7 @@ export async function nearbyPlaces(it: Itinerary, b: Bounds): Promise<Recommenda
     if (p.mobility === "wheelchair" && tags.wheelchair === "no") continue;
     let score = 2 * Number("wikidata" in tags || "wikipedia" in tags) + kind[2].filter((x) => wanted.has(x)).length;
     if (p.mobility !== "normal" && tags.wheelchair === "yes") score += 1;
-    if (!scored.has(name) || score > scored.get(name)![0]) scored.set(name, [score, { place_name: name, activity: i18n.t(`osmKind.${kind[3]}`), lat: pos.lat, lng: pos.lon }]);
+    if (!scored.has(name) || score > scored.get(name)![0]) scored.set(name, [score, described({ place_name: name, lat: pos.lat, lng: pos.lon }, () => i18n.t(`osmKind.${kind[3]}`))]);
   }
   const taken = new Set(it.items.map((i) => i.place_name.toLowerCase()));
   const places = [...scored.values()].sort((a, c) => c[0] - a[0]).map(([, r]) => r)
@@ -164,16 +172,16 @@ export async function mealOptions(
       if (["yes", "only"].includes(tags[`diet:${d}`]) || (d === "halal" && halalByName)) kinds.push(d);
     }
     const dist = km(anchor.lat, anchor.lng, pos.lat, pos.lon);
-    // written once, in the app's language at the time (it is stored with the stop): known cuisine and diet words
-    // are translated, others (e.g. "pakistani" from OpenStreetMap) are kept as they are
+    // in the app's language whenever it is read (see described): known cuisine and diet words are translated,
+    // others from OpenStreetMap are kept as they are
     const word = (k: string) => {
       const key = k.trim().toLowerCase().replace(/ /g, "_");
       for (const ns of ["meal.cuisines", "osmCuisine", "diet"]) if (i18n.exists(`${ns}.${key}`)) return i18n.t(`${ns}.${key}`);
       return k;
     };
-    let activity = i18n.t(`meal.${meal}`) + (kinds.length ? `: ${kinds.map(word).join(", ")}` : "");
-    if (dist >= 1) activity += ` · ${i18n.t("meal.fromPrevious", { km: dist.toFixed(1) })}`;
-    if (!found.has(name) || dist < found.get(name)![0]) found.set(name, [dist, { place_name: name, activity, lat: pos.lat, lng: pos.lon }]);
+    const describe = () => i18n.t(`meal.${meal}`) + (kinds.length ? `: ${kinds.map(word).join(", ")}` : "")
+      + (dist >= 1 ? ` · ${i18n.t("meal.fromPrevious", { km: dist.toFixed(1) })}` : "");
+    if (!found.has(name) || dist < found.get(name)![0]) found.set(name, [dist, described({ place_name: name, lat: pos.lat, lng: pos.lon }, describe)]);
   }
   const taken = new Set(it.items.map((i) => i.place_name.toLowerCase()));
   const places = [...found.values()].sort((a, b) => a[0] - b[0]).map(([, r]) => r)
