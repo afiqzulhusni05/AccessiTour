@@ -1,0 +1,66 @@
+"""Translating an itinerary's stop descriptions: the prompt, reading the answer, and a small cache.
+No database or network here, so it can be tested on its own (tests/test_translate_rules.py)."""
+
+import hashlib
+import json
+
+LANGUAGES = {
+    "en": "English", "ko": "Korean", "ms": "Malay", "ja": "Japanese",
+    "zh": "Chinese (Simplified)", "vi": "Vietnamese", "th": "Thai", "id": "Indonesian",
+}
+BATCH = 40  # descriptions per AI request
+CACHE_LIMIT = 5000
+
+
+def build_prompt(texts: dict[int, str], language: str) -> str:
+    """Ask for each description in `language`, keyed by the same ids, as one JSON object."""
+    name = LANGUAGES[language]
+    return (
+        f"Translate each value of this JSON object into {name}. They are short descriptions of stops in a "
+        "travel itinerary in Korea.\n"
+        "- Keep the same keys. Return only a JSON object of key -> translation, nothing else.\n"
+        "- Keep place names, times, numbers, prices and units as they are; write them as a local reader expects.\n"
+        f"- If a value is already in {name}, return it unchanged.\n"
+        "- Keep safety and dietary warnings exactly as strong as the original.\n\n"
+        + json.dumps({str(k): v for k, v in texts.items()}, ensure_ascii=False)
+    )
+
+
+def parse_translations(raw: str, wanted: set[int]) -> dict[int, str]:
+    """The translations from the AI's answer, for the ids asked about. Raises ValueError if there are none."""
+    data = json.loads(raw)
+    if isinstance(data, dict) and isinstance(data.get("items"), dict):
+        data = data["items"]
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
+    out: dict[int, str] = {}
+    for key, value in data.items():
+        try:
+            item_id = int(key)
+        except (TypeError, ValueError):
+            continue
+        if item_id in wanted and isinstance(value, str) and value.strip():
+            out[item_id] = value.strip()
+    if not out:
+        raise ValueError("No translations in the answer")
+    return out
+
+
+class TranslationCache:
+    """Remembers translations by language and text, so a description is translated once, whoever asks."""
+
+    def __init__(self, limit: int = CACHE_LIMIT):
+        self.limit = limit
+        self._data: dict[str, str] = {}
+
+    @staticmethod
+    def _key(language: str, text: str) -> str:
+        return language + ":" + hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+    def get(self, language: str, text: str) -> str | None:
+        return self._data.get(self._key(language, text))
+
+    def put(self, language: str, text: str, translation: str) -> None:
+        if len(self._data) >= self.limit:
+            self._data.pop(next(iter(self._data)))  # forget the oldest
+        self._data[self._key(language, text)] = translation

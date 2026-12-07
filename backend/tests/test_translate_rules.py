@@ -1,0 +1,38 @@
+"""Tests for translating stop descriptions (no AI or database needed).
+
+Run from the backend folder:  pytest -v
+"""
+
+import json
+
+import pytest
+
+from app.translate_rules import TranslationCache, build_prompt, parse_translations
+
+
+def test_the_prompt_names_the_language_and_carries_every_description():
+    prompt = build_prompt({7: "Explore the palace.", 9: "Lunch: halal"}, "ko")
+    assert "Korean" in prompt
+    payload = json.loads(prompt[prompt.index("{"):])
+    assert payload == {"7": "Explore the palace.", "9": "Lunch: halal"}
+
+
+def test_translations_are_read_for_the_stops_asked_about():
+    assert parse_translations('{"7": "궁궐을 둘러보세요.", "8": "not asked", "x": "bad key"}', {7, 9}) == {7: "궁궐을 둘러보세요."}
+    assert parse_translations('{"items": {"9": " 점심: 할랄 "}}', {9}) == {9: "점심: 할랄"}
+
+
+@pytest.mark.parametrize("raw", ['{}', '[]', '{"7": ""}', "not json"])
+def test_an_answer_without_translations_is_refused_so_the_next_provider_is_tried(raw):
+    with pytest.raises(ValueError):
+        parse_translations(raw, {7})
+
+
+def test_the_cache_remembers_by_language_and_text_and_forgets_the_oldest():
+    cache = TranslationCache(limit=2)
+    cache.put("ko", "Hello", "안녕하세요")
+    assert cache.get("ko", "Hello") == "안녕하세요"
+    assert cache.get("ms", "Hello") is None
+    cache.put("ko", "A", "가")
+    cache.put("ko", "B", "나")  # over the limit: "Hello" goes
+    assert cache.get("ko", "Hello") is None and cache.get("ko", "B") == "나"

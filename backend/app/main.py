@@ -15,6 +15,7 @@ from app.routers import (
     matching,
     places,
     tourists,
+    translate,
     trips,
     users,
 )
@@ -40,6 +41,7 @@ app.include_router(itineraries.router)
 app.include_router(places.router)
 app.include_router(emergency.router)
 app.include_router(assistant.router)
+app.include_router(translate.router)
 
 
 @app.get("/", include_in_schema=False)
