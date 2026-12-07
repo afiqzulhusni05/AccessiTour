@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 import logging
 from typing import Literal, Optional
@@ -14,6 +15,7 @@ from pydantic import (
 from app.config import settings
 from app.services.kakao_place import (
     find_verified_place,
+    normalize_name,
 )
 
 logger = logging.getLogger(__name__)
@@ -281,44 +283,300 @@ def generate_with_gemini(prompt: str) -> GeneratedStops:
         
         
 # --------------------------------------------------
+# Generate stops with GPT-6 Luna, falling back to Gemini
+# --------------------------------------------------
+
+def generate_stops(prompt: str) -> GeneratedStops:
+    """
+    Ask GPT-6 Luna, or Gemini if Luna fails for any reason.
+    Raises when Gemini fails too.
+    """
+
+    logger.debug("Trying GPT-6 Luna")
+
+    try:
+        generated_stops = generate_with_baze(prompt)
+        logger.info("Stops generated with GPT-6 Luna")
+
+    except Exception as error:
+        logger.warning(
+            "GPT-6 Luna failed (%s); falling back to Gemini",
+            error,
+        )
+
+        generated_stops = generate_with_gemini(prompt)
+        logger.info("Stops generated with Gemini")
+
+    return generated_stops
+
+
+# --------------------------------------------------
+# Verify places with Kakao
+# --------------------------------------------------
+
+def verify_stop(
+    stop: GeneratedStop,
+    region: str,
+) -> Optional[dict]:
+    """
+    The Kakao place for one generated stop,
+    or None when Kakao cannot confidently verify it.
+    """
+
+    logger.debug(
+        "Checking place %r (Korean %r, category %s)",
+        stop.place_name,
+        stop.place_name_ko,
+        stop.place_category,
+    )
+
+    # kakao_place.py logs whether the place was verified
+    return find_verified_place(
+        names=[
+            stop.place_name_ko,
+            stop.place_name,
+        ],
+        region=region,
+        place_category=stop.place_category,
+    )
+
+
+# --------------------------------------------------
+# One alternative for places Kakao cannot verify
+# --------------------------------------------------
+
+def slot_of(stop: GeneratedStop) -> Optional[tuple]:
+    """(date, start time) of a stop, or None when either can't be read."""
+    try:
+        return (
+            dt.date.fromisoformat(stop.date),
+            dt.time.fromisoformat(stop.start_time),
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+def name_key(name: str) -> str:
+    """A place name for comparing duplicates. normalize_name keeps only
+    Latin letters, digits and Hangul, so other scripts fall back to the plain name."""
+    return normalize_name(name or "") or (name or "").strip().lower()
+
+
+def stop_line(stop: GeneratedStop) -> str:
+    return (
+        f"- {stop.date} {stop.start_time}-{stop.end_time}: "
+        f"{stop.place_name} ({stop.place_category})"
+    )
+
+
+def alternatives_prompt(
+    prompt: str,
+    stops: list[GeneratedStop],
+    failed: list[int],
+) -> str:
+    """The original prompt, so every traveler requirement and rule still applies,
+    followed by the task of replacing only the places Kakao could not find."""
+
+    all_stops = "\n".join(stop_line(stop) for stop in stops)
+    failed_stops = "\n".join(
+        stop_line(stops[i])
+        + f"\n  Korean name: {stops[i].place_name_ko or 'unknown'}"
+        + f"\n  Activity: {stops[i].activity}"
+        for i in failed
+    )
+
+    return (
+        prompt
+        + f"""
+
+ALTERNATIVE PLACES TASK
+
+The itinerary has already been created. These are all of its stops:
+{all_stops}
+
+The map service could not find these places:
+{failed_stops}
+
+Do NOT create a new itinerary.
+For EACH place the map service could not find, suggest ONE different real place that:
+- has the same place_category,
+- serves the same purpose in the plan (for example the same meal, a cafe break or a sight),
+- follows every traveler requirement and rule above,
+- is close to the stops before and after it,
+- is not any place already listed above.
+
+Copy date, start_time and end_time exactly from the place it replaces.
+Return only the replacement stops.
+"""
+    )
+
+
+def find_alternatives(
+    prompt: str,
+    stops: list[GeneratedStop],
+    matches: list[Optional[dict]],
+    failed: list[int],
+    region: str,
+) -> dict[int, tuple[GeneratedStop, dict]]:
+    """
+    Ask the AI once for a different place for every stop Kakao could not
+    verify, and check each suggestion with Kakao once.
+
+    Returns {stop index: (replacement stop, Kakao place)} for the suggestions
+    Kakao verified. A stop without one keeps its original place.
+
+    Never raises: this is optional, so any failure only means no replacements.
+    An exception escaping generate_itinerary would make the draft worker
+    generate the whole itinerary again, or (for a ValueError) give up on it.
+    """
+
+    try:
+        return _find_alternatives(prompt, stops, matches, failed, region)
+
+    except Exception as error:
+        logger.warning("Alternative places skipped: %s", error)
+        return {}
+
+
+def _find_alternatives(
+    prompt: str,
+    stops: list[GeneratedStop],
+    matches: list[Optional[dict]],
+    failed: list[int],
+    region: str,
+) -> dict[int, tuple[GeneratedStop, dict]]:
+
+    # Replacements are matched to failed stops by their slot. Two failed
+    # stops in the same slot can't be told apart, so neither is replaced.
+    failed_by_slot: dict[tuple, int] = {}
+    shared_slots = set()
+    for i in failed:
+        slot = slot_of(stops[i])
+        if slot is None:
+            continue
+        if slot in failed_by_slot:
+            shared_slots.add(slot)
+        failed_by_slot[slot] = i
+    for slot in shared_slots:
+        del failed_by_slot[slot]
+
+    if not failed_by_slot:
+        return {}
+
+    suggestions = generate_stops(
+        alternatives_prompt(prompt, stops, sorted(failed_by_slot.values()))
+    )
+
+    used_names = {name_key(stop.place_name) for stop in stops}
+    used_place_ids = {match["kakao_place_id"] for match in matches if match}
+    tried = set()
+    replacements = {}
+
+    for suggestion in suggestions.root:
+        i = failed_by_slot.get(slot_of(suggestion))
+
+        # Not one of the failed stops, or that stop already had its one try
+        if i is None or i in tried:
+            continue
+        tried.add(i)
+
+        original = stops[i]
+
+        if (
+            original.place_category != "OTHER"
+            and suggestion.place_category != original.place_category
+        ):
+            logger.info(
+                "Alternative %r for %r rejected: category %s, not %s",
+                suggestion.place_name,
+                original.place_name,
+                suggestion.place_category,
+                original.place_category,
+            )
+            continue
+
+        key = name_key(suggestion.place_name)
+        if key in used_names:
+            logger.info(
+                "Alternative %r for %r rejected: already in the itinerary",
+                suggestion.place_name,
+                original.place_name,
+            )
+            continue
+
+        match = verify_stop(suggestion, region)
+        if match is None:
+            logger.info(
+                "Alternative %r for %r not verified; keeping the original",
+                suggestion.place_name,
+                original.place_name,
+            )
+            continue
+
+        if match["kakao_place_id"] in used_place_ids:
+            logger.info(
+                "Alternative %r for %r rejected: same Kakao place as another stop",
+                suggestion.place_name,
+                original.place_name,
+            )
+            continue
+
+        # Only the place changes: the date, times and position stay the original's
+        replacements[i] = (
+            original.model_copy(
+                update=dict(
+                    place_name=suggestion.place_name,
+                    place_name_ko=suggestion.place_name_ko,
+                    place_category=suggestion.place_category,
+                    activity=suggestion.activity,
+                )
+            ),
+            match,
+        )
+        used_names.add(key)
+        used_place_ids.add(match["kakao_place_id"])
+        logger.info(
+            "Replaced %r with verified alternative %r",
+            original.place_name,
+            suggestion.place_name,
+        )
+
+    unmatched = len(failed_by_slot) - len(tried)
+    if unmatched:
+        logger.info("No usable alternative returned for %s stop(s)", unmatched)
+
+    return replacements
+
+
+# --------------------------------------------------
 # Attach verified Kakao coordinates
 # --------------------------------------------------
 
 def attach_verified_coordinates(
     generated_stops: GeneratedStops,
     region: str,
+    matches: Optional[list[Optional[dict]]] = None,
 ) -> list[ItineraryStop]:
     """
     Convert Gemini's internal GeneratedStop objects into
     the public ItineraryStop response.
 
     Coordinates are added only when Kakao confidently
-    verifies the place.
+    verifies the place. Pass matches (one Kakao result per
+    stop, from verify_stop) when the places were already checked.
     """
 
     final_stops = []
 
-    for stop in generated_stops.root:
+    for index, stop in enumerate(generated_stops.root):
         latitude = None
         longitude = None
 
-        logger.debug(
-            "Checking place %r (Korean %r, category %s)",
-            stop.place_name,
-            stop.place_name_ko,
-            stop.place_category,
-        )
+        if matches is None:
+            place = verify_stop(stop, region)
+        else:
+            place = matches[index]
 
-        place = find_verified_place(
-            names=[
-                stop.place_name_ko,
-                stop.place_name,
-            ],
-            region=region,
-            place_category=stop.place_category,
-        )
-
-        # kakao_place.py logs whether the place was verified
         if place:
             latitude = place["latitude"]
             longitude = place["longitude"]
@@ -618,24 +876,33 @@ The backend will separately handle:
     # Generate with primary AI provider
     # --------------------------------------------------
 
-    logger.debug("Trying GPT-6 Luna")
-
-    try:
-        generated_stops = generate_with_baze(prompt)
-        logger.info("Itinerary generated with GPT-6 Luna")
-
-    except Exception as error:
-        logger.warning(
-            "GPT-6 Luna failed (%s); falling back to Gemini",
-            error,
-        )
-
-        generated_stops = generate_with_gemini(prompt)
-        logger.info("Itinerary generated with Gemini")
+    # This call may raise: the draft worker then retries the whole itinerary.
+    generated_stops = generate_stops(prompt)
 
     # Kakao verifies every generated place
     # and fills coordinates only when confident.
+    stops = list(generated_stops.root)
+    matches = [verify_stop(stop, region) for stop in stops]
+
+    # One extra AI request for the places Kakao could not find, and only one:
+    # its suggestions are checked once and never retried. Skipped without a
+    # Kakao key, or when no place at all was found (most likely Kakao itself
+    # is failing, so new suggestions would fail too).
+    failed = [i for i, match in enumerate(matches) if match is None]
+
+    if (
+        failed
+        and len(failed) < len(stops)
+        and settings.kakao_rest_api_key
+    ):
+        replacements = find_alternatives(prompt, stops, matches, failed, region)
+
+        for i, (replacement, match) in replacements.items():
+            stops[i] = replacement
+            matches[i] = match
+
     return attach_verified_coordinates(
-        generated_stops,
+        GeneratedStops(stops),
         region,
+        matches,
     )
