@@ -3,6 +3,7 @@
  * suggestions for the part of the map in view, and restaurants for lunch or dinner near the day's stops.
  * Each public Overpass server is often busy, so the next one is tried when one fails.
  */
+import i18n from "./i18n";
 import type { Bounds, Itinerary, Meal, MealDiet, Cuisine, MealOptions, Recommendation, Recommendations, TouristProfile } from "./types";
 
 const OVERPASS_URLS = [
@@ -161,8 +162,11 @@ export async function mealOptions(
       if (["yes", "only"].includes(tags[`diet:${d}`]) || (d === "halal" && halalByName)) kinds.push(d);
     }
     const dist = km(anchor.lat, anchor.lng, pos.lat, pos.lon);
-    let activity = meal[0].toUpperCase() + meal.slice(1) + (kinds.length ? `: ${kinds.join(", ")}` : "");
-    if (dist >= 1) activity += ` · about ${dist.toFixed(1)} km from your previous stop`;
+    // written once, in the app's language at the time (it is stored with the stop): known cuisine and diet words
+    // are translated, others (e.g. "pakistani" from OpenStreetMap) are kept as they are
+    const word = (k: string) => (i18n.exists(`meal.cuisines.${k}`) ? i18n.t(`meal.cuisines.${k}`) : i18n.exists(`diet.${k}`) ? i18n.t(`diet.${k}`) : k);
+    let activity = i18n.t(`meal.${meal}`) + (kinds.length ? `: ${kinds.map(word).join(", ")}` : "");
+    if (dist >= 1) activity += ` · ${i18n.t("meal.fromPrevious", { km: dist.toFixed(1) })}`;
     if (!found.has(name) || dist < found.get(name)![0]) found.set(name, [dist, { place_name: name, activity, lat: pos.lat, lng: pos.lon }]);
   }
   const taken = new Set(it.items.map((i) => i.place_name.toLowerCase()));

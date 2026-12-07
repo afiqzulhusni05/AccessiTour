@@ -504,6 +504,7 @@ const en = {
     removeFailed: "The account couldn't be removed.",
   },
   meal: {
+    fromPrevious: "about {{km}} km from your previous stop",
     lunch: "Lunch", dinner: "Dinner", addLunch: "Add lunch", addDinner: "Add dinner",
     title: "{{meal}} on day {{n}}",
     hint: "Choose what you feel like eating. We look for restaurants near the stop before the meal, so it fits into the day.",
@@ -1046,6 +1047,7 @@ const ko: typeof en = {
     removeFailed: "계정을 삭제하지 못했어요.",
   },
   meal: {
+    fromPrevious: "이전 장소에서 약 {{km}}km",
     lunch: "점심", dinner: "저녁", addLunch: "점심 추가", addDinner: "저녁 추가",
     title: "{{n}}일차 {{meal}}",
     hint: "먹고 싶은 음식을 선택하세요. 식사 전 일정 근처의 식당을 찾아 하루 일정에 맞춰 드려요.",
@@ -1539,6 +1541,7 @@ const ms: DeepPartial<typeof en> = {
     title1: "Jadual perjalanan bersama {{name}}", guideSees: "{{name}} akan melihat jadual ini di bawah Perjalanan saya apabila log masuk.",
   },
   meal: {
+    fromPrevious: "kira-kira {{km}} km dari hentian sebelumnya",
     lunch: "Makan tengah hari", dinner: "Makan malam", addLunch: "Tambah makan tengah hari", addDinner: "Tambah makan malam",
     title: "{{meal}} pada hari {{n}}",
     hint: "Pilih apa yang anda mahu makan. Kami mencari restoran berhampiran hentian sebelum waktu makan, supaya sesuai dengan hari anda.",
