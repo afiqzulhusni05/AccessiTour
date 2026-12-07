@@ -92,6 +92,7 @@ const en = {
   },
   tfactor: { language: "Language", availability: "Dates", needs: "Your needs", specialities: "Interests", price: "Price", rating: "Reviews" },
   gdetail: {
+    forPart: "for {{days}}", requestPart: "Request for {{days}}",
     view: "View profile", viewOf: "View {{name}}'s profile", titleOf: "{{name}}'s profile",
     about: "About", noAbout: "This guide hasn't written an introduction yet.", loading: "Loading profile…",
     failed: "Some details couldn't be loaded. Try again later.", none: "None listed",
@@ -680,6 +681,7 @@ const ko: typeof en = {
   },
   tfactor: { language: "언어", availability: "일정", needs: "필요 사항", specialities: "관심 분야", price: "가격", rating: "평점" },
   gdetail: {
+    forPart: "{{days}} 요금", requestPart: "{{days}} 예약 요청",
     view: "프로필 보기", viewOf: "{{name}} 프로필 보기", titleOf: "{{name}} 프로필",
     about: "소개", noAbout: "이 가이드는 아직 소개를 작성하지 않았어요.", loading: "프로필을 불러오는 중…",
     failed: "일부 정보를 불러오지 못했어요. 나중에 다시 시도해 주세요.", none: "없음",
@@ -1256,6 +1258,7 @@ const ms: DeepPartial<typeof en> = {
   },
   tfactor: { language: "Bahasa", availability: "Tarikh", needs: "Keperluan anda", specialities: "Minat", price: "Harga", rating: "Ulasan" },
   gdetail: {
+    forPart: "untuk {{days}}", requestPart: "Mohon untuk {{days}}",
     view: "Lihat profil", viewOf: "Lihat profil {{name}}", titleOf: "Profil {{name}}",
     about: "Tentang", noAbout: "Pemandu ini belum menulis pengenalan.", loading: "Memuatkan profil…",
     failed: "Sesetengah butiran tidak dapat dimuatkan. Cuba lagi nanti.", none: "Tiada",

@@ -1292,3 +1292,6 @@ input.autodate { background: var(--paper); border-style: dashed; color: var(--in
 
 /* itinerary: show stop descriptions in the reader's language */
 .translatebar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin: .6rem 0 .2rem; }
+
+/* mix of guides: View profile next to Request for each part */
+.connecting .leg .legbtns { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }

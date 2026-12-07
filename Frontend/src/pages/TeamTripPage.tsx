@@ -214,7 +214,7 @@ export default function TeamTripPage() {
               <BookingList key={b.id} bookings={[b]} viewer="tourist" onChange={reload} />
             ))}
             {/* the backend leaves out days already booked, so this offers only the days still open */}
-            <CoveragePlanner segmentId={seg.id} onBooked={reload}
+            <CoveragePlanner segmentId={seg.id} onBooked={reload} seg={seg} matchFor={(gid) => found?.items.find((x) => x.guide.id === gid)}
               title={t("teamtrip.stillOpen", { defaultValue: "Guides for the days still open" })} />
           </>
         ) : (
@@ -243,7 +243,8 @@ export default function TeamTripPage() {
             {mix ? (
               <>
                 {mixes === 0 && <p>{t("teamtrip.noMix")}</p>}
-                <CoveragePlanner key={seg.id} segmentId={seg.id} onBooked={reload} title={t("teamtrip.mixTitle")} />
+                <CoveragePlanner key={seg.id} segmentId={seg.id} onBooked={reload} title={t("teamtrip.mixTitle")}
+                  seg={seg} matchFor={(gid) => found?.items.find((x) => x.guide.id === gid)} />
               </>
             ) : (<>
             {!found || found.items.length === 0 ? (

@@ -82,13 +82,15 @@ const Tags = ({ items, none }: { items: string[]; none: string }) =>
   items.length ? <ul className="tags">{items.map((x) => <li key={x}>{x}</li>)}</ul> : <span className="muted">{none}</span>;
 
 /** One guide's whole profile, opened from their card in the match list. */
-export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared, onCompare, compareFull }: Actions & {
-  match: team.TeamMatch; compared: boolean; onCompare: () => void; compareFull: boolean;
+export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared = false, onCompare, compareFull = false, part }: Actions & {
+  match: team.TeamMatch; compared?: boolean; onCompare?: () => void; compareFull?: boolean;
+  /** Opened from a mix of guides: the price and the Request button are for these days only (e.g. "Dec 7 – Dec 9"). */
+  part?: string;
 }) {
   const { t } = useTranslation();
   const L = useLabels();
   const d = useDetails([m.guide.id])[m.guide.id];
-  const partly = isPartly(m);
+  const partly = !part && isPartly(m); // a part of a stay is booked for the days the guide is free
   const g = m.guide;
 
   return (
@@ -98,7 +100,7 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
         <div>
           <h2>{g.full_name}{g.verified && <span className="sampletag">{t("teamtrip.verified")}</span>}</h2>
           <p className="muted">{g.gender && <><strong className="guide-gender">{L.gender(g)}</strong> · </>}{L.rating(g)}</p>
-          <p className="gd-score"><strong>{Math.round(m.total_score)}%</strong> {t("results.match")} · <strong>₩{m.estimated_price.toLocaleString()}</strong> <small>{t(seg.service_type === "MICRO" ? "teamtrip.forSession" : "teamtrip.forStay")}</small></p>
+          <p className="gd-score"><strong>{Math.round(m.total_score)}%</strong> {t("results.match")} · <strong>₩{m.estimated_price.toLocaleString()}</strong> <small>{part ? t("gdetail.forPart", { days: part }) : t(seg.service_type === "MICRO" ? "teamtrip.forSession" : "teamtrip.forStay")}</small></p>
         </div>
         <button type="button" className="ghost small gd-close" onClick={onClose}>{t("sos.close")}</button>
       </header>
@@ -120,7 +122,7 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
       </ul>
       {d === null && <p className="muted">{t("gdetail.failed")}</p>}
 
-      <h3>{t("gdetail.why")}</h3>
+      {m.breakdown.length > 0 && <h3>{t("gdetail.why")}</h3>}
       <ul className="reasons">
         {m.breakdown.map((f) => (
           <li key={f.factor} className={f.score >= 0.99 ? "good" : "weak"}>
@@ -133,11 +135,15 @@ export function GuideProfile({ match: m, seg, busy, onRequest, onClose, compared
       {!partly && missedNeeds(m) && <p className="warn">{t("teamtrip.missesNeeds", { why: translateReason(missedNeeds(m)!.reason, t) })}</p>}
 
       <footer className="gd-foot">
-        <label className="gd-check">
-          <input type="checkbox" checked={compared} disabled={!compared && compareFull} onChange={onCompare} />
-          {t("gdetail.addCompare")}
-        </label>
-        <button type="button" className="primary" disabled={busy || partly} onClick={() => onRequest(m)}>{t("teamtrip.request")}</button>
+        {onCompare ? (
+          <label className="gd-check">
+            <input type="checkbox" checked={compared} disabled={!compared && compareFull} onChange={onCompare} />
+            {t("gdetail.addCompare")}
+          </label>
+        ) : <span />}
+        <button type="button" className="primary" disabled={busy || partly} onClick={() => onRequest(m)}>
+          {part ? t("gdetail.requestPart", { days: part }) : t("teamtrip.request")}
+        </button>
       </footer>
     </Modal>
   );
